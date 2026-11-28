@@ -127,12 +127,10 @@
                     <div class="form-group">
                         <label for="spinGridKwh">Grid Electricity for Spinning (kWh)</label>
                         <input type="number" id="spinGridKwh" value="800" min="0" step="1">
-                        <small>Blowroom, carding, drawing, roving, ring/rotor frames, winding</small>
                     </div>
                     <div class="form-group">
                         <label for="spinGasKwh">Natural Gas / Thermal Energy (kWh)</label>
                         <input type="number" id="spinGasKwh" value="200" min="0" step="1">
-                        <small>Heating, steaming and mill climate air conditioning</small>
                     </div>
                 </div>
 
@@ -140,12 +138,10 @@
                     <div class="form-group">
                         <label for="spinRenewableKwh">Renewable Electricity for Spinning (kWh)</label>
                         <input type="number" id="spinRenewableKwh" value="0" min="0" step="1">
-                        <small>On-site rooftop solar or dedicated captive wind generation</small>
                     </div>
                     <div class="form-group">
                         <label for="spinWater">Process Freshwater Used (L)</label>
                         <input type="number" id="spinWater" value="500" min="0" step="1">
-                        <small>Yarn conditioning humidification and fiber spray</small>
                     </div>
                 </div>
             </section>
@@ -201,29 +197,16 @@
                         </div>
                     </div>
 
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="yarnDyeLiquorRatio">Liquor Ratio (e.g. 8 for 1:8)</label>
-                            <input type="number" id="yarnDyeLiquorRatio" value="8" min="1" step="0.5">
-                            <small>Package dyeing typically 1:6 to 1:10; hank dyeing 1:15 to 1:20</small>
-                        </div>
-                        <div class="form-group">
-                            <label for="yarnDyeNumWashes">Rinsing &amp; After-Wash Cycles</label>
-                            <input type="number" id="yarnDyeNumWashes" value="3" min="0" step="1">
-                        </div>
-                    </div>
 
                     <h3>Yarn Dyeing Energy Consumption</h3>
                     <div class="form-row">
                         <div class="form-group">
                             <label for="yarnDyeGridKwh">Grid Electricity (kWh)</label>
                             <input type="number" id="yarnDyeGridKwh" value="350" min="0" step="1">
-                            <small>Circulation pumps, hydro-extractors, rapid dryers</small>
                         </div>
                         <div class="form-group">
                             <label for="yarnDyeGasKwh">Natural Gas / Boiler Steam (kWh)</label>
                             <input type="number" id="yarnDyeGasKwh" value="1400" min="0" step="1">
-                            <small>Liquor heating, high-temp fixation, hot soaping</small>
                         </div>
                         <div class="form-group">
                             <label for="yarnDyeRenewableKwh">Renewable Electricity (kWh)</label>
@@ -346,6 +329,9 @@
             const sliderBtn = document.getElementById('btnSliderSpinning');
             const isSpinningOn = sliderBtn ? sliderBtn.classList.contains('active') : true;
 
+            const ydRatioEl = document.getElementById('yarnDyeLiquorRatio');
+            const ydWashesEl = document.getElementById('yarnDyeNumWashes');
+
             updateProjectState({
                 includeSpinning: isSpinningOn,
                 spinGridKwh: parseFloat(document.getElementById('spinGridKwh').value) || 0,
@@ -354,11 +340,11 @@
                 spinWater: parseFloat(document.getElementById('spinWater').value) || 0,
                 spinWastePercent: parseFloat(document.getElementById('spinWastePercent').value) || 0,
 
-                chkYarnDyeing: document.getElementById('chkYarnDyeing').checked,
-                yarnDyeMethod: document.getElementById('yarnDyeMethod').value,
-                yarnDyeClass: document.getElementById('yarnDyeClass').value,
-                yarnDyeLiquorRatio: parseFloat(document.getElementById('yarnDyeLiquorRatio').value) || 8,
-                yarnDyeNumWashes: parseFloat(document.getElementById('yarnDyeNumWashes').value) || 3,
+                chkYarnDyeing: document.getElementById('chkYarnDyeing') ? document.getElementById('chkYarnDyeing').checked : false,
+                yarnDyeMethod: document.getElementById('yarnDyeMethod') ? document.getElementById('yarnDyeMethod').value : 'package',
+                yarnDyeClass: document.getElementById('yarnDyeClass') ? document.getElementById('yarnDyeClass').value : 'reactive',
+                yarnDyeLiquorRatio: ydRatioEl ? (parseFloat(ydRatioEl.value) || 8) : 8,
+                yarnDyeNumWashes: ydWashesEl ? (parseFloat(ydWashesEl.value) || 3) : 3,
                 yarnDyeGridKwh: parseFloat(document.getElementById('yarnDyeGridKwh').value) || 0,
                 yarnDyeGasKwh: parseFloat(document.getElementById('yarnDyeGasKwh').value) || 0,
                 yarnDyeRenewableKwh: parseFloat(document.getElementById('yarnDyeRenewableKwh').value) || 0,
@@ -375,36 +361,38 @@
             const isSpinningOn = state.includeSpinning !== false;
             updateSegmentUI(isSpinningOn);
 
-            document.getElementById('spinGridKwh').value = state.spinGridKwh !== undefined ? state.spinGridKwh : 800;
-            document.getElementById('spinGasKwh').value = state.spinGasKwh !== undefined ? state.spinGasKwh : 200;
-            document.getElementById('spinRenewableKwh').value = state.spinRenewableKwh !== undefined ? state.spinRenewableKwh : 0;
-            document.getElementById('spinWater').value = state.spinWater !== undefined ? state.spinWater : 500;
-            document.getElementById('spinWastePercent').value = state.spinWastePercent !== undefined ? state.spinWastePercent : 5;
+            if (document.getElementById('spinGridKwh')) document.getElementById('spinGridKwh').value = state.spinGridKwh !== undefined ? state.spinGridKwh : 800;
+            if (document.getElementById('spinGasKwh')) document.getElementById('spinGasKwh').value = state.spinGasKwh !== undefined ? state.spinGasKwh : 200;
+            if (document.getElementById('spinRenewableKwh')) document.getElementById('spinRenewableKwh').value = state.spinRenewableKwh !== undefined ? state.spinRenewableKwh : 0;
+            if (document.getElementById('spinWater')) document.getElementById('spinWater').value = state.spinWater !== undefined ? state.spinWater : 500;
+            if (document.getElementById('spinWastePercent')) document.getElementById('spinWastePercent').value = state.spinWastePercent !== undefined ? state.spinWastePercent : 5;
 
             // Yarn Dyeing inputs
             const isYarnDyeOn = !!state.chkYarnDyeing;
-            document.getElementById('chkYarnDyeing').checked = isYarnDyeOn;
-            document.getElementById('yarnDyeDetails').style.display = isYarnDyeOn ? 'block' : 'none';
-            document.getElementById('yarnDyeMethod').value = state.yarnDyeMethod || 'package';
-            document.getElementById('yarnDyeClass').value = state.yarnDyeClass || 'reactive';
-            document.getElementById('yarnDyeLiquorRatio').value = state.yarnDyeLiquorRatio || 8;
-            document.getElementById('yarnDyeNumWashes').value = state.yarnDyeNumWashes !== undefined ? state.yarnDyeNumWashes : 3;
-            document.getElementById('yarnDyeGridKwh').value = state.yarnDyeGridKwh !== undefined ? state.yarnDyeGridKwh : 350;
-            document.getElementById('yarnDyeGasKwh').value = state.yarnDyeGasKwh !== undefined ? state.yarnDyeGasKwh : 1400;
-            document.getElementById('yarnDyeRenewableKwh').value = state.yarnDyeRenewableKwh || 0;
-            document.getElementById('yarnDyeWaterFresh').value = state.yarnDyeWaterFresh !== undefined ? state.yarnDyeWaterFresh : 25000;
-            document.getElementById('yarnDyeWaterRecycled').value = state.yarnDyeWaterRecycled || 0;
+            if (document.getElementById('chkYarnDyeing')) document.getElementById('chkYarnDyeing').checked = isYarnDyeOn;
+            if (document.getElementById('yarnDyeDetails')) document.getElementById('yarnDyeDetails').style.display = isYarnDyeOn ? 'block' : 'none';
+            if (document.getElementById('yarnDyeMethod')) document.getElementById('yarnDyeMethod').value = state.yarnDyeMethod || 'package';
+            if (document.getElementById('yarnDyeClass')) document.getElementById('yarnDyeClass').value = state.yarnDyeClass || 'reactive';
+            if (document.getElementById('yarnDyeLiquorRatio')) document.getElementById('yarnDyeLiquorRatio').value = state.yarnDyeLiquorRatio || 8;
+            if (document.getElementById('yarnDyeNumWashes')) document.getElementById('yarnDyeNumWashes').value = state.yarnDyeNumWashes !== undefined ? state.yarnDyeNumWashes : 3;
+            if (document.getElementById('yarnDyeGridKwh')) document.getElementById('yarnDyeGridKwh').value = state.yarnDyeGridKwh !== undefined ? state.yarnDyeGridKwh : 350;
+            if (document.getElementById('yarnDyeGasKwh')) document.getElementById('yarnDyeGasKwh').value = state.yarnDyeGasKwh !== undefined ? state.yarnDyeGasKwh : 1400;
+            if (document.getElementById('yarnDyeRenewableKwh')) document.getElementById('yarnDyeRenewableKwh').value = state.yarnDyeRenewableKwh || 0;
+            if (document.getElementById('yarnDyeWaterFresh')) document.getElementById('yarnDyeWaterFresh').value = state.yarnDyeWaterFresh !== undefined ? state.yarnDyeWaterFresh : 25000;
+            if (document.getElementById('yarnDyeWaterRecycled')) document.getElementById('yarnDyeWaterRecycled').value = state.yarnDyeWaterRecycled || 0;
 
             // Populate Yarn Dyeing Chemicals
             const ydContainer = document.getElementById('yarnDyeChemContainer');
-            ydContainer.innerHTML = '';
-            const defaultYdChems = [
-                { key: 'salt_glauber', qty: 150, ef: 0.25 },
-                { key: 'reactive_dye_yarn', qty: 25, ef: 3.70 }
-            ];
-            (state.yarnDyeChems && state.yarnDyeChems.length > 0 ? state.yarnDyeChems : defaultYdChems).forEach(c => {
-                addChemRowToContainer('yarnDyeChemContainer', 'yarnDyeChem', c);
-            });
+            if (ydContainer) {
+                ydContainer.innerHTML = '';
+                const defaultYdChems = [
+                    { key: 'salt_glauber', qty: 150, ef: 0.25 },
+                    { key: 'reactive_dye_yarn', qty: 25, ef: 3.70 }
+                ];
+                (state.yarnDyeChems && state.yarnDyeChems.length > 0 ? state.yarnDyeChems : defaultYdChems).forEach(c => {
+                    addChemRowToContainer('yarnDyeChemContainer', 'yarnDyeChem', c);
+                });
+            }
         }
 
         document.addEventListener('DOMContentLoaded', () => {

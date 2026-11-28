@@ -121,7 +121,6 @@
                     <h2><span>Fabric Formation Method</span></h2>
                     <span class="badge-tag badge-blue" id="methodBadge">Weaving</span>
                 </div>
-                <p class="section-desc">Select whether your fabric is woven or knitted. Sizing chemicals apply strictly to weaving preparation.</p>
 
                 <div class="form-row">
                     <div class="form-group">
@@ -138,12 +137,12 @@
                     <div class="form-group">
                         <label for="weaveGridKwh">Grid Electricity (kWh)</label>
                         <input type="number" id="weaveGridKwh" value="600" min="0" step="1">
-                        <small>Loom motor drives, creel winding, lubrication pumps</small>
+                       
                     </div>
                     <div class="form-group">
-                        <label for="weaveGasKwh">Natural Gas / Sizing Steam (kWh)</label>
+                        <label for="weaveGasKwh">Natural Gas </label>
                         <input type="number" id="weaveGasKwh" value="100" min="0" step="1">
-                        <small>Cylinder drying in sizing box (weaving only)</small>
+                        
                     </div>
                 </div>
 
@@ -151,12 +150,12 @@
                     <div class="form-group">
                         <label for="weaveRenewableKwh">Renewable Electricity (kWh)</label>
                         <input type="number" id="weaveRenewableKwh" value="0" min="0" step="1">
-                        <small>Clean electricity allocation</small>
+                        
                     </div>
                     <div class="form-group">
                         <label for="weaveWater">Process Water Used (L)</label>
                         <input type="number" id="weaveWater" value="200" min="0" step="1">
-                        <small>Humidification and size paste preparation</small>
+                        
                     </div>
                 </div>
             </section>
@@ -167,10 +166,6 @@
                     <h2><span>Weaving Preparation &amp; Sizing Chemicals</span></h2>
                     <span class="badge-tag">Weaving Only</span>
                 </div>
-                <p class="section-desc">
-                    Warp sizing chemicals (starches, PVA, acrylics, waxes) required to protect warp yarns from abrasive friction on high-speed looms.
-                    Select "Other" to specify custom chemicals and save for future use.
-                </p>
 
                 <!-- NOTICE DISPLAYED WHEN KNITTING IS SELECTED -->
                 <div id="knittingNotice" class="info-callout" style="display: none;">
@@ -318,21 +313,23 @@
             updateSegmentUI(isFabOn);
 
             document.getElementById('weaveType').value = state.weaveType || 'weaving';
-            document.getElementById('weaveGridKwh').value = state.weaveGridKwh;
-            document.getElementById('weaveGasKwh').value = state.weaveGasKwh;
-            document.getElementById('weaveRenewableKwh').value = state.weaveRenewableKwh;
-            document.getElementById('weaveWater').value = state.weaveWater;
+            if (document.getElementById('weaveGridKwh')) document.getElementById('weaveGridKwh').value = state.weaveGridKwh !== undefined ? state.weaveGridKwh : 600;
+            if (document.getElementById('weaveGasKwh')) document.getElementById('weaveGasKwh').value = state.weaveGasKwh !== undefined ? state.weaveGasKwh : 100;
+            if (document.getElementById('weaveRenewableKwh')) document.getElementById('weaveRenewableKwh').value = state.weaveRenewableKwh !== undefined ? state.weaveRenewableKwh : 0;
+            if (document.getElementById('weaveWater')) document.getElementById('weaveWater').value = state.weaveWater !== undefined ? state.weaveWater : 200;
 
             // Populate weaving chemical rows
             const container = document.getElementById('weaveChemContainer');
-            container.innerHTML = '';
-            const weaveChems = (state.weaveChems && state.weaveChems.length > 0) ? state.weaveChems : [
-                { key: 'starch', qty: 50, ef: 1.20 }
-            ];
+            if (container) {
+                container.innerHTML = '';
+                const weaveChems = (state.weaveChems && state.weaveChems.length > 0) ? state.weaveChems : [
+                    { key: 'starch', qty: 50, ef: 1.20 }
+                ];
 
-            weaveChems.forEach(c => {
-                addChemRowToContainer('weaveChemContainer', 'weaving', c);
-            });
+                weaveChems.forEach(c => {
+                    addChemRowToContainer('weaveChemContainer', 'weaving', c);
+                });
+            }
 
             handleFormationMethodChange();
         }
