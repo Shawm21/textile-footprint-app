@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Packaging - Textile Footprint Calculator</title>
-    <link rel="stylesheet" href="css/styles.css?v=2.3">
+    <link rel="stylesheet" href="css/styles.css?v=2.4">
 </head>
 <body>
     <!-- Main Navigation Header -->
@@ -87,6 +87,9 @@
             <h1 class="page-title">Packaging Materials &amp; Packing Operations</h1>
             <p class="page-subtitle">Configure cartons, polybags, hangtags, apparel accessories, and automated packaging line energy consumption.</p>
         </div>
+
+        <!-- PRODUCTION ALLOCATION STATUS BANNER -->
+        <div class="alloc-banner" id="allocStatusBanner"></div>
 
         <!-- MASTER SEGMENT ON/OFF TOGGLE SWITCH -->
         <div class="segment-switch-card" id="segmentSwitchBanner">
@@ -177,21 +180,17 @@
             <!-- SECTION 2: Packaging Operations & Machinery Energy -->
             <section class="card" id="sec-packaging-energy">
                 <div class="card-header-styled">
-                    <h2><span>Packaging Line Electricity &amp; Thermal Energy</span></h2>
+                    <h2><span>Packaging Line Electricity &amp; Energy Share (%)</span></h2>
                     <span class="badge-tag badge-blue">Operations</span>
                 </div>
-                <p class="section-desc">Automated carton sealers, heat tunnel shrink wrappers, bagging machines, and conveyor lines.</p>
+                <p class="section-desc">Enter the percentage (%) of the Production Stage's total combined electricity/energy used by automated carton sealers, shrink wrappers, bagging machines, and conveyors.</p>
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="packGridKwh">Grid Electricity for Packing Machinery (kWh)</label>
-                        <input type="number" id="packGridKwh" value="60" min="0" step="1">
-                        <small>Automatic folder-bagger, carton taper, pallet stretch wrapper</small>
-                    </div>
-                    <div class="form-group">
-                        <label for="packGasKwh">Thermal Energy / Heat Shrink Tunnel Gas (kWh)</label>
-                        <input type="number" id="packGasKwh" value="40" min="0" step="1">
-                        <small>Shrink film heat chamber or steam tunnel</small>
+                        <label for="packElecPct">Packaging Share of Total Electricity / Energy (%)</label>
+                        <input type="number" id="packElecPct" value="3" min="0" max="100" step="0.1">
+                        <small>Automatic folder-bagger, carton taper, pallet stretch wrapper, shrink film heat chamber</small>
+                        <div class="alloc-preview-pill" id="packElecPreview">Calculating...</div>
                     </div>
                 </div>
             </section>
@@ -269,23 +268,28 @@
             }
         }
 
+        function refreshEnergyPreviews() {
+            updateStageEnergyPreview('packElecPct', 'packElecPreview');
+            updateAllocationStatusBanner('allocStatusBanner');
+        }
+
         function saveCurrentInputs() {
             const sliderBtn = document.getElementById('btnSliderPackaging');
             const isPackOn = sliderBtn ? sliderBtn.classList.contains('active') : true;
 
             updateProjectState({
                 includePackaging: isPackOn,
-                packPlasticKg: parseFloat(document.getElementById('packPlasticKg').value) || 0,
-                packPlasticEF: parseFloat(document.getElementById('packPlasticEF').value) || 0,
-                packCardboardKg: parseFloat(document.getElementById('packCardboardKg').value) || 0,
-                packCardboardEF: parseFloat(document.getElementById('packCardboardEF').value) || 0,
-                packPaperTagsKg: parseFloat(document.getElementById('packPaperTagsKg').value) || 0,
-                packPaperTagsEF: parseFloat(document.getElementById('packPaperTagsEF').value) || 0,
-                packHangersKg: parseFloat(document.getElementById('packHangersKg').value) || 0,
-                packHangersEF: parseFloat(document.getElementById('packHangersEF').value) || 0,
-                packGridKwh: parseFloat(document.getElementById('packGridKwh').value) || 0,
-                packGasKwh: parseFloat(document.getElementById('packGasKwh').value) || 0
+                packPlasticKg: parseNumField(document.getElementById('packPlasticKg').value, 0),
+                packPlasticEF: parseNumField(document.getElementById('packPlasticEF').value, 0),
+                packCardboardKg: parseNumField(document.getElementById('packCardboardKg').value, 0),
+                packCardboardEF: parseNumField(document.getElementById('packCardboardEF').value, 0),
+                packPaperTagsKg: parseNumField(document.getElementById('packPaperTagsKg').value, 0),
+                packPaperTagsEF: parseNumField(document.getElementById('packPaperTagsEF').value, 0),
+                packHangersKg: parseNumField(document.getElementById('packHangersKg').value, 0),
+                packHangersEF: parseNumField(document.getElementById('packHangersEF').value, 0),
+                packElecPct: parseNumField(document.getElementById('packElecPct').value, 0)
             });
+            refreshEnergyPreviews();
         }
 
         function populateForm() {
@@ -302,8 +306,9 @@
             document.getElementById('packPaperTagsEF').value = state.packPaperTagsEF !== undefined ? state.packPaperTagsEF : 1.10;
             document.getElementById('packHangersKg').value = state.packHangersKg !== undefined ? state.packHangersKg : 8;
             document.getElementById('packHangersEF').value = state.packHangersEF !== undefined ? state.packHangersEF : 2.20;
-            document.getElementById('packGridKwh').value = state.packGridKwh !== undefined ? state.packGridKwh : 60;
-            document.getElementById('packGasKwh').value = state.packGasKwh !== undefined ? state.packGasKwh : 40;
+            document.getElementById('packElecPct').value = state.packElecPct !== undefined ? state.packElecPct : 3;
+
+            refreshEnergyPreviews();
         }
 
         function executeFullCalculation() {

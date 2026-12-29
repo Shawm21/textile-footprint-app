@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Wet Processing - Textile Footprint Calculator</title>
-    <link rel="stylesheet" href="css/styles.css?v=2.3">
+    <link rel="stylesheet" href="css/styles.css?v=2.4">
 </head>
 <body>
     <!-- Main Navigation Header -->
@@ -88,6 +88,20 @@
             <p class="page-subtitle">Configure pre-treatment, dyeing, and functional finishing processes in chronological order.</p>
         </div>
 
+        <!-- PRODUCTION ALLOCATION STATUS BANNER -->
+        <div class="alloc-banner" id="allocStatusBanner"></div>
+
+        <!-- MACHINE BUTTON ABOVE WET PROCESSING SWITCH -->
+        <div class="machine-launch-bar">
+            <div class="machine-launch-info">
+                <h3>Textile Dyeing Machinery Calculators</h3>
+                <p>Select a specific dyeing machine (Jet Dyeing, Winch Dyeing, etc.) for stage-wise electricity &amp; carbon apportionment.</p>
+            </div>
+            <a href="machines.html" class="btn-primary" id="btnOpenMachines">
+                Machine &rarr;
+            </a>
+        </div>
+
         <!-- MASTER SEGMENT ON/OFF TOGGLE SWITCH -->
         <div class="segment-switch-card" id="segmentSwitchBanner">
             <div class="segment-switch-info">
@@ -122,20 +136,13 @@
                     <span class="badge-tag badge-blue">Utilities Baseline</span>
                 </div>
                
-                <h3>Electricity &amp; Energy Requirements</h3>
+                <h3>Electricity &amp; Energy Share (%)</h3>
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="dyeGridKwh">Grid Electricity (kWh)</label>
-                        <input type="number" id="dyeGridKwh" value="600" min="0" step="1">
-                    </div>
-                    <div class="form-group">
-                        <label for="dyeGasKwh">Natural Gas / Thermal Energy (kWh)</label>
-                        <input type="number" id="dyeGasKwh" value="3000" min="0" step="1">
-                       
-                    </div>
-                    <div class="form-group">
-                        <label for="dyeRenewableKwh">Renewable Electricity (kWh)</label>
-                        <input type="number" id="dyeRenewableKwh" value="0" min="0" step="1">
+                        <label for="dyeElecPct">Pre-treatment &amp; Dyeing Share of Total Electricity / Energy (%)</label>
+                        <input type="number" id="dyeElecPct" value="25" min="0" max="100" step="0.1">
+                        <small>Unified % share of total combined Production Stage electricity &amp; energy (Grid + Natural Gas + Other Fuel + Renewable)</small>
+                        <div class="alloc-preview-pill" id="dyeElecPreview">Calculating...</div>
                     </div>
                 </div>
 
@@ -170,21 +177,18 @@
                 <h3>Sub-processes Applied</h3>
                 <div class="checkbox-group">
                     <label class="checkbox-label"><input type="checkbox" id="chkDesizing" checked> Desizing</label>
-                    <label class="checkbox-label"><input type="checkbox" id="chkBleaching" checked> Bleaching</label>
-                    <label class="checkbox-label"><input type="checkbox" id="chkMercerizing"> Desizing</label>
-                    <label class="checkbox-label"><input type="checkbox" id="chkMercerizing"> Enzymatic Desizing</label>
-                    <label class="checkbox-label"><input type="checkbox" id="chkMercerizing"> Acid desizing</label>
-                    <label class="checkbox-label"><input type="checkbox" id="chkMercerizing"> Oxidative desizing</label>
+                    <label class="checkbox-label"><input type="checkbox" id="chkEnzymaticDesizing"> Enzymatic Desizing</label>
+                    <label class="checkbox-label"><input type="checkbox" id="chkAcidDesizing"> Acid Desizing</label>
+                    <label class="checkbox-label"><input type="checkbox" id="chkOxidativeDesizing"> Oxidative Desizing</label>
                     <label class="checkbox-label"><input type="checkbox" id="chkScouring" checked> Scouring</label>
-                    <label class="checkbox-label"><input type="checkbox" id="chkScouring" checked> Caustic scouring</label>
-                    <label class="checkbox-label"><input type="checkbox" id="chkMercerizing"> Caustic scouring</label>
+                    <label class="checkbox-label"><input type="checkbox" id="chkCausticScouring"> Caustic Scouring</label>
                     <label class="checkbox-label"><input type="checkbox" id="chkBleaching" checked> Bleaching</label>
-                    <label class="checkbox-label"><input type="checkbox" id="chkBleaching" checked> Hydrogen peroxide bleaching</label>
-                    <label class="checkbox-label"><input type="checkbox" id="chkBleaching" checked> Sodium hypochlorite bleaching</label>
-                    <label class="checkbox-label"><input type="checkbox" id="chkBleaching" checked> Bio-bleaching</label>
+                    <label class="checkbox-label"><input type="checkbox" id="chkH2O2Bleaching" checked> Hydrogen Peroxide Bleaching</label>
+                    <label class="checkbox-label"><input type="checkbox" id="chkNaOClBleaching"> Sodium Hypochlorite Bleaching</label>
+                    <label class="checkbox-label"><input type="checkbox" id="chkBioBleaching"> Bio-bleaching</label>
                     <label class="checkbox-label"><input type="checkbox" id="chkMercerizing"> Mercerizing</label>
-                    <label class="checkbox-label"><input type="checkbox" id="chkMercerizing"> Causticization</label>
-                    <label class="checkbox-label"><input type="checkbox" id="chkMercerizing"> Neutralization</label>    
+                    <label class="checkbox-label"><input type="checkbox" id="chkCausticization"> Causticization</label>
+                    <label class="checkbox-label"><input type="checkbox" id="chkNeutralization"> Neutralization</label>
                 </div>
 
                 <h3>Pre-treatment Chemicals</h3>
@@ -245,19 +249,13 @@
                 + Add Finishing Chemical
             </button>
 
-            <h3 style="margin-top: 1.6rem;">Energy Requirements</h3>
+            <h3 style="margin-top: 1.6rem;">Electricity &amp; Energy Share (%)</h3>
             <div class="form-row">
                 <div class="form-group">
-                    <label for="finGridKwh">Grid Electricity (kWh)</label>
-                    <input type="number" id="finGridKwh" value="300" min="0" step="1">
-                </div>
-                <div class="form-group">
-                    <label for="finGasKwh">Natural Gas / Stenter Heat (kWh)</label>
-                    <input type="number" id="finGasKwh" value="1500" min="0" step="1">
-                </div>
-                <div class="form-group">
-                    <label for="finRenewableKwh">Renewable Electricity (kWh)</label>
-                    <input type="number" id="finRenewableKwh" value="0" min="0" step="1">
+                    <label for="finElecPct">Finishing Share of Total Electricity / Energy (%)</label>
+                    <input type="number" id="finElecPct" value="10" min="0" max="100" step="0.1">
+                    <small>Percentage of total combined Production Stage electricity &amp; energy</small>
+                    <div class="alloc-preview-pill" id="finElecPreview">Calculating...</div>
                 </div>
             </div>
 
@@ -368,6 +366,12 @@
             }
         }
 
+        function refreshEnergyPreviews() {
+            updateStageEnergyPreview('dyeElecPct', 'dyeElecPreview');
+            updateStageEnergyPreview('finElecPct', 'finElecPreview');
+            updateAllocationStatusBanner('allocStatusBanner');
+        }
+
         function saveCurrentInputs() {
             const sliderBtn = document.getElementById('btnSliderWetProcessing');
             const isWetOn = sliderBtn ? sliderBtn.classList.contains('active') : true;
@@ -377,42 +381,35 @@
             const chkBleachingEl = document.getElementById('chkBleaching');
             const chkMercerizingEl = document.getElementById('chkMercerizing');
 
-            const dyeRatioEl = document.getElementById('dyeLiquorRatio');
-            const dyeWashesEl = document.getElementById('dyeNumWashes');
-
             updateProjectState({
                 includeWetProcessing: isWetOn,
-                // Pretreatment (Utilities unified with Dyeing; not counted twice)
-                preGridKwh: 0,
-                preGasKwh: 0,
-                preRenewableKwh: 0,
-                preWaterFresh: 0,
-                preWaterRain: 0,
-                preWaterRecycled: 0,
                 chkDesizing: chkDesizingEl ? chkDesizingEl.checked : true,
+                chkEnzymaticDesizing: document.getElementById('chkEnzymaticDesizing') ? document.getElementById('chkEnzymaticDesizing').checked : false,
+                chkAcidDesizing: document.getElementById('chkAcidDesizing') ? document.getElementById('chkAcidDesizing').checked : false,
+                chkOxidativeDesizing: document.getElementById('chkOxidativeDesizing') ? document.getElementById('chkOxidativeDesizing').checked : false,
                 chkScouring: chkScouringEl ? chkScouringEl.checked : true,
+                chkCausticScouring: document.getElementById('chkCausticScouring') ? document.getElementById('chkCausticScouring').checked : false,
                 chkBleaching: chkBleachingEl ? chkBleachingEl.checked : true,
+                chkH2O2Bleaching: document.getElementById('chkH2O2Bleaching') ? document.getElementById('chkH2O2Bleaching').checked : true,
+                chkNaOClBleaching: document.getElementById('chkNaOClBleaching') ? document.getElementById('chkNaOClBleaching').checked : false,
+                chkBioBleaching: document.getElementById('chkBioBleaching') ? document.getElementById('chkBioBleaching').checked : false,
                 chkMercerizing: chkMercerizingEl ? chkMercerizingEl.checked : false,
+                chkCausticization: document.getElementById('chkCausticization') ? document.getElementById('chkCausticization').checked : false,
+                chkNeutralization: document.getElementById('chkNeutralization') ? document.getElementById('chkNeutralization').checked : false,
 
-                // Dyeing & Wet Preparation Utilities (Single combined energy & water for Pre-treatment + Dyeing)
+                // Dyeing & Wet Preparation Utilities
                 dyeMethod: document.getElementById('dyeMethod') ? document.getElementById('dyeMethod').value : 'exhaust',
                 dyeClass: document.getElementById('dyeClass') ? document.getElementById('dyeClass').value : 'reactive',
-                dyeLiquorRatio: dyeRatioEl ? (parseFloat(dyeRatioEl.value) || 8) : 8,
-                dyeNumWashes: dyeWashesEl ? (parseFloat(dyeWashesEl.value) || 4) : 4,
-                dyeGridKwh: parseFloat(document.getElementById('dyeGridKwh').value) || 0,
-                dyeGasKwh: parseFloat(document.getElementById('dyeGasKwh').value) || 0,
-                dyeRenewableKwh: parseFloat(document.getElementById('dyeRenewableKwh').value) || 0,
-                dyeWaterFresh: parseFloat(document.getElementById('dyeWaterFresh').value) || 0,
-                dyeWaterRain: parseFloat(document.getElementById('dyeWaterRain').value) || 0,
-                dyeWaterRecycled: parseFloat(document.getElementById('dyeWaterRecycled').value) || 0,
+                dyeElecPct: parseNumField(document.getElementById('dyeElecPct').value, 0),
+                dyeWaterFresh: parseNumField(document.getElementById('dyeWaterFresh').value, 0),
+                dyeWaterRain: parseNumField(document.getElementById('dyeWaterRain').value, 0),
+                dyeWaterRecycled: parseNumField(document.getElementById('dyeWaterRecycled').value, 0),
 
                 // Finishing
-                finGridKwh: parseFloat(document.getElementById('finGridKwh').value) || 0,
-                finGasKwh: parseFloat(document.getElementById('finGasKwh').value) || 0,
-                finRenewableKwh: parseFloat(document.getElementById('finRenewableKwh').value) || 0,
-                finWaterFresh: parseFloat(document.getElementById('finWaterFresh').value) || 0,
-                finWaterRain: parseFloat(document.getElementById('finWaterRain').value) || 0,
-                finWaterRecycled: parseFloat(document.getElementById('finWaterRecycled').value) || 0,
+                finElecPct: parseNumField(document.getElementById('finElecPct').value, 0),
+                finWaterFresh: parseNumField(document.getElementById('finWaterFresh').value, 0),
+                finWaterRain: parseNumField(document.getElementById('finWaterRain').value, 0),
+                finWaterRecycled: parseNumField(document.getElementById('finWaterRecycled').value, 0),
                 chkStentering: document.getElementById('chkStentering') ? document.getElementById('chkStentering').checked : true,
                 chkCalendering: document.getElementById('chkCalendering') ? document.getElementById('chkCalendering').checked : false,
                 chkSanforizing: document.getElementById('chkSanforizing') ? document.getElementById('chkSanforizing').checked : false,
@@ -422,6 +419,7 @@
             syncChemRowData('preChem');
             syncChemRowData('dyeChem');
             syncChemRowData('finChem');
+            refreshEnergyPreviews();
         }
 
         function populateForm() {
@@ -431,34 +429,38 @@
             updateSegmentUI(isWetOn);
 
             // Pretreatment Sub-processes Applied
-            if (document.getElementById('chkDesizing')) document.getElementById('chkDesizing').checked = !!state.chkDesizing;
-            if (document.getElementById('chkScouring')) document.getElementById('chkScouring').checked = !!state.chkScouring;
-            if (document.getElementById('chkBleaching')) document.getElementById('chkBleaching').checked = !!state.chkBleaching;
-            if (document.getElementById('chkMercerizing')) document.getElementById('chkMercerizing').checked = !!state.chkMercerizing;
+            const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = !!val; };
+            setChk('chkDesizing', state.chkDesizing);
+            setChk('chkEnzymaticDesizing', state.chkEnzymaticDesizing);
+            setChk('chkAcidDesizing', state.chkAcidDesizing);
+            setChk('chkOxidativeDesizing', state.chkOxidativeDesizing);
+            setChk('chkScouring', state.chkScouring);
+            setChk('chkCausticScouring', state.chkCausticScouring);
+            setChk('chkBleaching', state.chkBleaching);
+            setChk('chkH2O2Bleaching', state.chkH2O2Bleaching !== false);
+            setChk('chkNaOClBleaching', state.chkNaOClBleaching);
+            setChk('chkBioBleaching', state.chkBioBleaching);
+            setChk('chkMercerizing', state.chkMercerizing);
+            setChk('chkCausticization', state.chkCausticization);
+            setChk('chkNeutralization', state.chkNeutralization);
 
-            // Dyeing & Combined Wet Prep Utilities (Single combined energy & water for Pre-treatment + Dyeing)
+            // Dyeing & Combined Wet Prep Utilities
             if (document.getElementById('dyeMethod')) document.getElementById('dyeMethod').value = state.dyeMethod || 'exhaust';
             if (document.getElementById('dyeClass')) document.getElementById('dyeClass').value = state.dyeClass || 'reactive';
-            if (document.getElementById('dyeLiquorRatio')) document.getElementById('dyeLiquorRatio').value = state.dyeLiquorRatio || 8;
-            if (document.getElementById('dyeNumWashes')) document.getElementById('dyeNumWashes').value = state.dyeNumWashes || 4;
-            if (document.getElementById('dyeGridKwh')) document.getElementById('dyeGridKwh').value = state.dyeGridKwh !== undefined ? state.dyeGridKwh : 600;
-            if (document.getElementById('dyeGasKwh')) document.getElementById('dyeGasKwh').value = state.dyeGasKwh !== undefined ? state.dyeGasKwh : 3000;
-            if (document.getElementById('dyeRenewableKwh')) document.getElementById('dyeRenewableKwh').value = state.dyeRenewableKwh !== undefined ? state.dyeRenewableKwh : 0;
+            if (document.getElementById('dyeElecPct')) document.getElementById('dyeElecPct').value = state.dyeElecPct !== undefined ? state.dyeElecPct : 25;
             if (document.getElementById('dyeWaterFresh')) document.getElementById('dyeWaterFresh').value = state.dyeWaterFresh !== undefined ? state.dyeWaterFresh : 80000;
             if (document.getElementById('dyeWaterRain')) document.getElementById('dyeWaterRain').value = state.dyeWaterRain !== undefined ? state.dyeWaterRain : 0;
             if (document.getElementById('dyeWaterRecycled')) document.getElementById('dyeWaterRecycled').value = state.dyeWaterRecycled !== undefined ? state.dyeWaterRecycled : 0;
 
             // Finishing
-            if (document.getElementById('finGridKwh')) document.getElementById('finGridKwh').value = state.finGridKwh !== undefined ? state.finGridKwh : 300;
-            if (document.getElementById('finGasKwh')) document.getElementById('finGasKwh').value = state.finGasKwh !== undefined ? state.finGasKwh : 1500;
-            if (document.getElementById('finRenewableKwh')) document.getElementById('finRenewableKwh').value = state.finRenewableKwh !== undefined ? state.finRenewableKwh : 0;
+            if (document.getElementById('finElecPct')) document.getElementById('finElecPct').value = state.finElecPct !== undefined ? state.finElecPct : 10;
             if (document.getElementById('finWaterFresh')) document.getElementById('finWaterFresh').value = state.finWaterFresh !== undefined ? state.finWaterFresh : 20000;
             if (document.getElementById('finWaterRain')) document.getElementById('finWaterRain').value = state.finWaterRain !== undefined ? state.finWaterRain : 0;
             if (document.getElementById('finWaterRecycled')) document.getElementById('finWaterRecycled').value = state.finWaterRecycled !== undefined ? state.finWaterRecycled : 0;
-            if (document.getElementById('chkStentering')) document.getElementById('chkStentering').checked = !!state.chkStentering;
-            if (document.getElementById('chkCalendering')) document.getElementById('chkCalendering').checked = !!state.chkCalendering;
-            if (document.getElementById('chkSanforizing')) document.getElementById('chkSanforizing').checked = !!state.chkSanforizing;
-            if (document.getElementById('chkBrushing')) document.getElementById('chkBrushing').checked = !!state.chkBrushing;
+            setChk('chkStentering', state.chkStentering);
+            setChk('chkCalendering', state.chkCalendering);
+            setChk('chkSanforizing', state.chkSanforizing);
+            setChk('chkBrushing', state.chkBrushing);
 
             // Populate Chemicals
             const preContainer = document.getElementById('preChemContainer');
@@ -484,6 +486,8 @@
                     addChemRowToContainer('finChemContainer', 'finChem', c);
                 });
             }
+
+            refreshEnergyPreviews();
         }
 
         document.addEventListener('DOMContentLoaded', () => {

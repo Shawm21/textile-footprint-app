@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Production &amp; Energy - Textile Footprint Calculator</title>
-    <link rel="stylesheet" href="css/styles.css?v=2.3">
+    <link rel="stylesheet" href="css/styles.css?v=2.4">
 </head>
 <body>
     <!-- Main Navigation Header -->
@@ -31,7 +31,7 @@
         </div>
     </header>
 
-    <!-- Progress Stepper (8 Steps) -->
+    <!-- Progress Stepper (9 Steps) -->
     <div class="stepper-bar-container">
         <div class="stepper-bar">
             <a href="index.html" class="step-item active">
@@ -85,10 +85,10 @@
     <main>
         <div class="page-intro">
             <h1 class="page-title">Production Overview &amp; Factory Energy</h1>
-            <p class="page-subtitle">Configure the production order specifications and baseline facility energy sources.</p>
+            <p class="page-subtitle">Configure the production order specifications and all electricity &amp; energy generation sources used across your factory.</p>
         </div>
 
-        <!-- SECTION: Production Overview (Raw Material segment removed!) -->
+        <!-- SECTION: Production Overview -->
         <section class="card" id="sec-production">
             <div class="card-header-styled">
                 <h2><span>Production Overview</span></h2>
@@ -125,62 +125,102 @@
             </div>
         </section>
 
-        <!-- SECTION: General Energy Sources & Factory Utilities (Reference Only) -->
+        <!-- SECTION: Multi-Source Electricity & Energy Generation -->
         <section class="card" id="sec-energy">
             <div class="card-header-styled">
-                <h2><span>Factory Utilities Overview &amp; Emission Benchmarks</span></h2>
-                <span class="badge-tag badge-blue">Display Only &bull; Reference Benchmarks</span>
+                <h2><span>Electricity &amp; Energy Sources (All Factory Sources)</span></h2>
+                <span class="badge-tag badge-blue">Master Baseline for All Stages</span>
             </div>
-            <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #3b82f6; border-radius: 6px; padding: 0.9rem 1.1rem; margin-bottom: 1.4rem; font-size: 0.88rem; color: #1e40af; line-height: 1.5;">
-                <strong>LCA Accounting Note:</strong> The baseline electricity, water, and fuel values entered in this section serve as factory-wide reference metrics and emission factor definitions. To prevent double counting in lifecycle assessment, process-specific electricity and water consumption are calculated directly across each manufacturing segment (Spinning through Packaging) and are <em>not</em> added twice.
-            </div>
-
-            <h3>National Grid Electricity (Facility Baseline)</h3>
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="gridElectricity">Grid Electricity Consumed (kWh) [Reference Only]</label>
-                    <input type="number" id="gridElectricity" value="5000" min="0" step="1">
-                    <small>Factory monthly/batch electricity meter reading (Displayed for overview, not calculated into process stages)</small>
-                </div>
-                <div class="form-group">
-                    <label for="gridEF">Grid Emission Factor (kg CO₂e/kWh)</label>
-                    <input type="number" id="gridEF" value="0.85" min="0" step="0.001" oninput="handleGridEFChange()">
-                    <small>Applied to all manufacturing stages: India ~0.82, China ~0.58, US ~0.42, EU ~0.30</small>
-                </div>
+            <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #3b82f6; border-radius: 6px; padding: 0.9rem 1.1rem; margin-bottom: 1.3rem; font-size: 0.88rem; color: #1e40af; line-height: 1.5;">
+                <strong>Percentage-Based Allocation Model:</strong> Enter all electricity and energy your factory produces or consumes below (<strong>National Grid + Natural Gas + Other Fuel + Renewable</strong>). Every downstream stage page (Spinning through Packaging) allocates its share as a <strong>percentage (%)</strong> of these total combined emissions (e.g., if Wet Processing uses 25% of total electricity, it receives 25% of total combined emissions).
             </div>
 
-            <h3>Factory Water Intake (Facility Baseline)</h3>
+            <!-- Source 1: National Grid Electricity -->
+            <div class="energy-source-block">
+                <h4>
+                    <span>1. National Grid Electricity</span>
+                    <span class="source-subtotal-chip" id="subGrid">4,250.0 kg CO₂e</span>
+                </h4>
+                <div class="form-row" style="margin-bottom: 0;">
+                    <div class="form-group">
+                        <label for="gridElectricity">National Grid Electricity (kWh)</label>
+                        <input type="number" id="gridElectricity" value="5000" min="0" step="1">
+                        <small>Utility grid power consumed from the national electricity network</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="gridEF">National Grid EF (kg CO₂e/kWh)</label>
+                        <input type="number" id="gridEF" value="0.85" min="0" step="0.001" oninput="handleGridEFChange()">
+                        <small>India ~0.82, Bangladesh ~0.62, China ~0.58, US ~0.42, EU ~0.30</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Source 2: Natural Gas Electricity / Captive Power -->
+            <div class="energy-source-block">
+                <h4>
+                    <span>2. Natural Gas (Electricity / Captive Generator / Energy)</span>
+                    <span class="source-subtotal-chip" id="subNatGas">1,472.0 kg CO₂e</span>
+                </h4>
+                <div class="form-row" style="margin-bottom: 0;">
+                    <div class="form-group">
+                        <label for="natGasKwh">Natural Gas Electricity / Energy (kWh)</label>
+                        <input type="number" id="natGasKwh" value="8000" min="0" step="1">
+                        <small>On-site gas generator / captive power plant &amp; natural gas energy</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="natGasEF">Natural Gas EF (kg CO₂e/kWh)</label>
+                        <input type="number" id="natGasEF" value="0.184" min="0" step="0.001" oninput="handleNatGasEFChange()">
+                        <small>Standard natural gas factor: ~0.184 kg CO₂e/kWh</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Source 3: Other Fuel Electricity / Generators -->
+            <div class="energy-source-block">
+                <h4>
+                    <span>3. Other Fuel Electricity / Energy (Diesel / Biomass / Coal / HFO)</span>
+                    <span class="source-subtotal-chip" id="subOther">320.0 kg CO₂e</span>
+                </h4>
+                <div class="form-row" style="margin-bottom: 0;">
+                    <div class="form-group">
+                        <label for="otherFuelKwh">Other Fuel Electricity / Energy (kWh)</label>
+                        <input type="number" id="otherFuelKwh" value="1000" min="0" step="1">
+                        <small>Diesel generators, coal, heavy fuel oil (HFO), or biomass power</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="otherFuelEF">Other Fuel EF (kg CO₂e/kWh)</label>
+                        <input type="number" id="otherFuelEF" value="0.32" min="0" step="0.001" oninput="handleOtherFuelEFChange()">
+                        <small>Coal ~0.34, Diesel generator ~0.25, Biomass pellets ~0.03-0.08</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Source 4: Renewable Electricity -->
+            <div class="energy-source-block">
+                <h4>
+                    <span>4. On-site Renewable Electricity (Solar PV / Wind)</span>
+                    <span class="source-subtotal-chip" id="subRenew">0.0 kg CO₂e</span>
+                </h4>
+                <div class="form-row" style="margin-bottom: 0;">
+                    <div class="form-group">
+                        <label for="renewableKwh">On-site Renewable Electricity Generated (kWh)</label>
+                        <input type="number" id="renewableKwh" value="1000" min="0" step="1">
+                        <small>Clean solar PV / wind power displacing grid power (credited as Carbon Avoided)</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="renewableEF">Renewable Electricity EF (kg CO₂e/kWh)</label>
+                        <input type="number" id="renewableEF" value="0.0" min="0" step="0.001">
+                        <small>0.0 for direct zero-carbon renewable energy generation</small>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Factory Water Intake (Reference Baseline)</h3>
             <div class="form-row">
                 <div class="form-group">
                     <label for="facilityWaterL">Total Facility Water Consumed (Litres) [Reference Only]</label>
                     <input type="number" id="facilityWaterL" value="150000" min="0" step="1">
-                    <small>Total municipal / borewell intake for entire facility (Displayed for reference, stage water calculated per process)</small>
-                </div>
-                <div class="form-group">
-                    <label for="renewableKwh">On-site Renewable Electricity Generated (kWh)</label>
-                    <input type="number" id="renewableKwh" value="1000" min="0" step="1">
-                    <small>Clean solar PV / wind power generated to displace grid power (Credited as Carbon Avoided)</small>
-                </div>
-            </div>
-
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="renewableEF">Renewable Electricity EF (kg CO₂e/kWh)</label>
-                    <input type="number" id="renewableEF" value="0.0" min="0" step="0.001" oninput="calculateProductionEnergyTotals()">
-                    <small>0.0 for direct zero-carbon renewable energy generation</small>
-                </div>
-                <div class="form-group">
-                    <label for="otherFuelKwh">Other Fuel Energy (Diesel / Biomass / Coal) (kWh)</label>
-                    <input type="number" id="otherFuelKwh" value="0" min="0" step="1" oninput="calculateProductionEnergyTotals()">
-                    <small>Factory generators, backup fuels, or solid fuel combustion</small>
-                </div>
-            </div>
-
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="otherFuelEF">Other Fuel EF (kg CO₂e/kWh)</label>
-                    <input type="number" id="otherFuelEF" value="0.32" min="0" step="0.001" oninput="handleOtherFuelEFChange()">
-                    <small>Coal ~0.34, Diesel generator ~0.25, Biomass pellets ~0.03-0.08</small>
+                    <small>Total municipal / borewell intake for entire facility (stage water is entered per process)</small>
                 </div>
             </div>
         </section>
@@ -188,11 +228,11 @@
         <!-- SECTION: Boiler & Thermal Energy Generation System -->
         <section class="card" id="sec-boiler" style="border-left: 4px solid #f97316;">
             <div class="card-header-styled">
-                <h2><span>Central Boiler &amp; Process Steam Generation System</span></h2>
-                <span class="badge-tag badge-amber">Boiler Fuel &amp; Thermal Energy</span>
+                <h2><span>Central Boiler &amp; Process Steam Configuration</span></h2>
+                <span class="badge-tag badge-amber">Boiler Metadata</span>
             </div>
             <p class="section-desc">
-                Configure your textile mill's central boiler house. Boilers generate process steam and thermal energy for dyeing, washing, drying, and heat-setting. The boiler can operate on Natural Gas, Grid Electricity, or Other Fuel.
+                Configure your textile mill's central boiler house settings for reference. Note: Natural Gas, Grid Electricity, and Other Fuel quantities are entered once in the Electricity &amp; Energy Sources section above to prevent double counting.
             </p>
 
             <div class="form-row">
@@ -203,25 +243,16 @@
                         <option value="electricity">Electricity (Electric Boiler / Electrode Steam Generator)</option>
                         <option value="other_fuel">Other Fuel (Biomass, Diesel, Coal, Heavy Fuel Oil)</option>
                     </select>
-                    <small>The selected boiler fuel emission factor is applied to process steam across all stages</small>
                 </div>
                 <div class="form-group">
                     <label for="boilerEF">Boiler Thermal Emission Factor (kg CO₂e/kWh)</label>
-                    <input type="number" id="boilerEF" value="0.184" min="0" step="0.001" oninput="calculateProductionEnergyTotals()">
+                    <input type="number" id="boilerEF" value="0.184" min="0" step="0.001">
                     <small id="boilerEFHint">Natural gas standard factor: 0.184 kg CO₂e/kWh</small>
                 </div>
-            </div>
-
-            <div class="form-row">
                 <div class="form-group">
                     <label for="boilerEfficiency">Boiler Operating Thermal Efficiency (%)</label>
                     <input type="number" id="boilerEfficiency" value="85" min="40" max="99" step="1">
-                    <small>Standard modern textile steam boilers operate between 80% and 88% efficiency</small>
-                </div>
-                <div class="form-group">
-                    <label for="natGasKwh">Boiler Reference Fuel / Energy Intake (kWh) [Reference Only]</label>
-                    <input type="number" id="natGasKwh" value="8000" min="0" step="1" oninput="calculateProductionEnergyTotals()">
-                    <small>Boiler fuel intake reference (Displayed for reference, stage steam computed per process)</small>
+                    <small>Standard modern steam boilers: 80%–88%</small>
                 </div>
             </div>
         </section>
@@ -229,31 +260,50 @@
         <!-- SECTION: Production Stage Energy & Emission Allocation Summary -->
         <section class="card" style="border-left: 4px solid #0284c7; background: #f0f9ff;">
             <div class="card-header-styled">
-                <h2><span>Production Stage Energy &amp; Emission Allocation Summary</span></h2>
+                <h2><span>Total Combined Electricity &amp; Emissions Summary</span></h2>
                 <span class="badge-tag badge-blue">Allocation Basis</span>
             </div>
             <p class="section-desc">
-                Energy baseline and total emissions used to calculate the electricity carbon footprint across all subsequent stages:
-                <strong>Per stage EF = Total EF × (Per stage electricity / Total electricity)</strong>.
+                Combined totals from all electricity/energy sources above. Every process stage multiplies its percentage share by these totals:
+                <strong>Stage Emissions = Total Emissions &times; (Stage % / 100)</strong>.
             </p>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; margin-top: 1rem;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-top: 0.8rem;">
                 <div style="background: #ffffff; padding: 1rem; border-radius: var(--radius-sm); border: 1px solid #bae6fd;">
-                    <div style="font-size: 0.76rem; font-weight: 700; color: #0369a1; text-transform: uppercase;">Total Electricity / Energy</div>
-                    <div id="dispTotalProdElectricity" style="font-size: 1.35rem; font-weight: 800; color: #0284c7; margin: 0.2rem 0;">14,000 kWh</div>
-                    <small style="color: #64748b; font-size: 0.78rem;">National Grid + Natural Gas + Other Fuel + Renewable</small>
+                    <div style="font-size: 0.74rem; font-weight: 700; color: #0369a1; text-transform: uppercase;">Total Electricity (All Sources)</div>
+                    <div id="dispTotalProdElectricity" style="font-size: 1.35rem; font-weight: 800; color: #0284c7; margin: 0.2rem 0;">15,000 kWh</div>
+                    <small style="color: #64748b; font-size: 0.76rem;">Grid + Natural Gas + Other Fuel + Renewable</small>
                 </div>
                 <div style="background: #ffffff; padding: 1rem; border-radius: var(--radius-sm); border: 1px solid #bae6fd;">
-                    <div style="font-size: 0.76rem; font-weight: 700; color: #0369a1; text-transform: uppercase;">Total Emission Factor (Emissions)</div>
-                    <div id="dispTotalProdEF" style="font-size: 1.35rem; font-weight: 800; color: #059669; margin: 0.2rem 0;">5,722.0 kg CO₂e</div>
-                    <small style="color: #64748b; font-size: 0.78rem;">(Grid×EF) + (Gas×EF) + (Other×EF) + (Renew×EF)</small>
+                    <div style="font-size: 0.74rem; font-weight: 700; color: #0369a1; text-transform: uppercase;">Total Emissions (All Sources)</div>
+                    <div id="dispTotalProdEF" style="font-size: 1.35rem; font-weight: 800; color: #059669; margin: 0.2rem 0;">6,042.0 kg CO₂e</div>
+                    <small style="color: #64748b; font-size: 0.76rem;">(Grid×EF) + (Gas×EF) + (Other×EF) + (Renew×EF)</small>
                 </div>
                 <div style="background: #ffffff; padding: 1rem; border-radius: var(--radius-sm); border: 1px solid #bae6fd;">
-                    <div style="font-size: 0.76rem; font-weight: 700; color: #0369a1; text-transform: uppercase;">Allocated Emission Factor</div>
-                    <div id="dispEffectiveUnitEF" style="font-size: 1.35rem; font-weight: 800; color: #0f766e; margin: 0.2rem 0;">0.409 kg CO₂e/kWh</div>
-                    <small style="color: #64748b; font-size: 0.78rem;">Total EF / Total Electricity</small>
+                    <div style="font-size: 0.74rem; font-weight: 700; color: #0369a1; text-transform: uppercase;">Composite Emission Factor</div>
+                    <div id="dispEffectiveUnitEF" style="font-size: 1.35rem; font-weight: 800; color: #0f766e; margin: 0.2rem 0;">0.403 kg CO₂e/kWh</div>
+                    <small style="color: #64748b; font-size: 0.76rem;">Total Emissions / Total Electricity</small>
+                </div>
+                <div style="background: #ffffff; padding: 1rem; border-radius: var(--radius-sm); border: 1px solid #bae6fd;">
+                    <div style="font-size: 0.74rem; font-weight: 700; color: #0369a1; text-transform: uppercase;">Allocated Across Active Stages</div>
+                    <div id="dispTotalAllocatedPct" style="font-size: 1.35rem; font-weight: 800; color: #059669; margin: 0.2rem 0;">100.0%</div>
+                    <small style="color: #64748b; font-size: 0.76rem;">Sum of % entered in Spinning through Packaging</small>
                 </div>
             </div>
+
+            <!-- Example Breakdown Mini-Table -->
+            <table class="data-table" style="margin-top: 1.2rem; margin-bottom: 0;">
+                <thead>
+                    <tr>
+                        <th>Source</th>
+                        <th>Electricity / Energy (kWh)</th>
+                        <th>EF (kg CO₂e/kWh)</th>
+                        <th>Emissions (kg CO₂e)</th>
+                        <th>Energy Share (%)</th>
+                    </tr>
+                </thead>
+                <tbody id="prodSourceTableBody"></tbody>
+            </table>
         </section>
 
         <!-- Page Navigation Actions -->
@@ -305,6 +355,7 @@
             const efInput = document.getElementById('boilerEF');
             const hint = document.getElementById('boilerEFHint');
             const gridEF = parseFloat(document.getElementById('gridEF').value) || 0.85;
+            const natGasEF = parseFloat(document.getElementById('natGasEF').value) || 0.184;
             const otherEF = parseFloat(document.getElementById('otherFuelEF').value) || 0.32;
 
             if (fuel === 'electricity') {
@@ -314,8 +365,8 @@
                 efInput.value = otherEF;
                 hint.textContent = `Other fuel boiler EF: ${otherEF} kg CO₂e/kWh (Biomass, Diesel, Coal)`;
             } else {
-                efInput.value = 0.184;
-                hint.textContent = 'Natural gas standard factor: 0.184 kg CO₂e/kWh';
+                efInput.value = natGasEF;
+                hint.textContent = `Natural gas boiler EF: ${natGasEF} kg CO₂e/kWh`;
             }
             saveCurrentInputs();
         }
@@ -324,44 +375,91 @@
             const gridKwh = parseFloat(document.getElementById('gridElectricity').value) || 0;
             const gridEF = parseFloat(document.getElementById('gridEF').value) || 0;
             const gasKwh = parseFloat(document.getElementById('natGasKwh').value) || 0;
-            const gasEF = parseFloat(document.getElementById('boilerEF').value) || 0;
+            const gasEF = parseFloat(document.getElementById('natGasEF').value) || 0;
             const otherKwh = parseFloat(document.getElementById('otherFuelKwh').value) || 0;
             const otherEF = parseFloat(document.getElementById('otherFuelEF').value) || 0;
             const renewKwh = parseFloat(document.getElementById('renewableKwh').value) || 0;
             const renewEF = parseFloat(document.getElementById('renewableEF').value) || 0;
 
-            // Total electricity = national grid + natural gas + other fuel + renewable energy
-            const totalElec = gridKwh + gasKwh + otherKwh + renewKwh;
+            const gridEm = gridKwh * gridEF;
+            const gasEm = gasKwh * gasEF;
+            const otherEm = otherKwh * otherEF;
+            const renewEm = renewKwh * renewEF;
 
-            // Total emission factor (total emissions in kg CO2e) =
-            // (national grid electricity * EF) + (natural gas electricity * EF) + (other fuel * EF) + (renewable energy * EF)
-            const totalEF = (gridKwh * gridEF) + (gasKwh * gasEF) + (otherKwh * otherEF) + (renewKwh * renewEF);
-            const unitEF = totalElec > 0 ? (totalEF / totalElec) : gridEF;
+            const totalElec = gridKwh + gasKwh + otherKwh + renewKwh;
+            const totalEm = gridEm + gasEm + otherEm + renewEm;
+            const unitEF = totalElec > 0 ? (totalEm / totalElec) : gridEF;
+
+            const fmtEm = v => `${v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg CO₂e`;
+            const subGrid = document.getElementById('subGrid');
+            const subNatGas = document.getElementById('subNatGas');
+            const subOther = document.getElementById('subOther');
+            const subRenew = document.getElementById('subRenew');
+            if (subGrid) subGrid.textContent = fmtEm(gridEm);
+            if (subNatGas) subNatGas.textContent = fmtEm(gasEm);
+            if (subOther) subOther.textContent = fmtEm(otherEm);
+            if (subRenew) subRenew.textContent = fmtEm(renewEm);
 
             const elTotalElec = document.getElementById('dispTotalProdElectricity');
             const elTotalEF = document.getElementById('dispTotalProdEF');
             const elUnitEF = document.getElementById('dispEffectiveUnitEF');
+            const elAllocPct = document.getElementById('dispTotalAllocatedPct');
 
             if (elTotalElec) elTotalElec.textContent = `${totalElec.toLocaleString('en-US', { maximumFractionDigits: 0 })} kWh`;
-            if (elTotalEF) elTotalEF.textContent = `${totalEF.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg CO₂e`;
+            if (elTotalEF) elTotalEF.textContent = fmtEm(totalEm);
             if (elUnitEF) elUnitEF.textContent = `${unitEF.toFixed(3)} kg CO₂e/kWh`;
+
+            const totalPct = getTotalAllocatedElectricityPct();
+            if (elAllocPct) {
+                elAllocPct.textContent = `${totalPct.toFixed(1)}%${totalPct > 100.01 ? ' (Over 100%)' : ''}`;
+                elAllocPct.style.color = totalPct > 100.01 ? '#dc2626' : (Math.abs(totalPct - 100) <= 0.01 ? '#059669' : '#0284c7');
+            }
+
+            const tbody = document.getElementById('prodSourceTableBody');
+            if (tbody) {
+                const rows = [
+                    { label: 'National Grid Electricity', kwh: gridKwh, ef: gridEF, em: gridEm },
+                    { label: 'Natural Gas (Electricity / Energy)', kwh: gasKwh, ef: gasEF, em: gasEm },
+                    { label: 'Other Fuel (Diesel / Biomass / Coal)', kwh: otherKwh, ef: otherEF, em: otherEm },
+                    { label: 'On-site Renewable Electricity', kwh: renewKwh, ef: renewEF, em: renewEm }
+                ];
+                tbody.innerHTML = rows.map(r => {
+                    const share = totalElec > 0 ? (r.kwh / totalElec * 100) : 0;
+                    return `<tr>
+                        <td><strong>${r.label}</strong></td>
+                        <td>${r.kwh.toLocaleString('en-US', { maximumFractionDigits: 0 })}</td>
+                        <td><span class="badge-tag">${r.ef.toFixed(3)}</span></td>
+                        <td>${r.em.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
+                        <td>${share.toFixed(1)}%</td>
+                    </tr>`;
+                }).join('') + `<tr class="total-row">
+                    <td><strong>TOTAL COMBINED BASELINE</strong></td>
+                    <td><strong>${totalElec.toLocaleString('en-US', { maximumFractionDigits: 0 })} kWh</strong></td>
+                    <td><strong>${unitEF.toFixed(3)}</strong></td>
+                    <td><strong>${totalEm.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg CO₂e</strong></td>
+                    <td><strong>100.0%</strong></td>
+                </tr>`;
+            }
         }
 
         function handleGridEFChange() {
-            const fuel = document.getElementById('boilerFuelType').value;
-            if (fuel === 'electricity') {
+            if (document.getElementById('boilerFuelType').value === 'electricity') {
                 document.getElementById('boilerEF').value = document.getElementById('gridEF').value;
             }
-            calculateProductionEnergyTotals();
+            saveCurrentInputs();
+        }
+
+        function handleNatGasEFChange() {
+            if (document.getElementById('boilerFuelType').value === 'natural_gas') {
+                document.getElementById('boilerEF').value = document.getElementById('natGasEF').value;
+            }
             saveCurrentInputs();
         }
 
         function handleOtherFuelEFChange() {
-            const fuel = document.getElementById('boilerFuelType').value;
-            if (fuel === 'other_fuel') {
+            if (document.getElementById('boilerFuelType').value === 'other_fuel') {
                 document.getElementById('boilerEF').value = document.getElementById('otherFuelEF').value;
             }
-            calculateProductionEnergyTotals();
             saveCurrentInputs();
         }
 
@@ -371,17 +469,18 @@
                 productionWeight: parseFloat(document.getElementById('productionWeight').value) || 1000,
                 cottonRatio: parseFloat(document.getElementById('cottonRatio').value) || 60,
                 polyRatio: parseFloat(document.getElementById('polyRatio').value) || 40,
-                gridElectricity: parseFloat(document.getElementById('gridElectricity').value) || 0,
-                gridEF: parseFloat(document.getElementById('gridEF').value) || 0,
-                facilityWaterL: parseFloat(document.getElementById('facilityWaterL').value) || 0,
-                natGasKwh: parseFloat(document.getElementById('natGasKwh').value) || 0,
-                renewableKwh: parseFloat(document.getElementById('renewableKwh').value) || 0,
-                renewableEF: parseFloat(document.getElementById('renewableEF').value) || 0,
-                otherFuelKwh: parseFloat(document.getElementById('otherFuelKwh').value) || 0,
-                otherFuelEF: parseFloat(document.getElementById('otherFuelEF').value) || 0,
+                gridElectricity: parseNumField(document.getElementById('gridElectricity').value, 0),
+                gridEF: parseNumField(document.getElementById('gridEF').value, 0),
+                natGasKwh: parseNumField(document.getElementById('natGasKwh').value, 0),
+                natGasEF: parseNumField(document.getElementById('natGasEF').value, 0),
+                otherFuelKwh: parseNumField(document.getElementById('otherFuelKwh').value, 0),
+                otherFuelEF: parseNumField(document.getElementById('otherFuelEF').value, 0),
+                renewableKwh: parseNumField(document.getElementById('renewableKwh').value, 0),
+                renewableEF: parseNumField(document.getElementById('renewableEF').value, 0),
+                facilityWaterL: parseNumField(document.getElementById('facilityWaterL').value, 0),
                 boilerFuelType: document.getElementById('boilerFuelType').value,
-                boilerEF: parseFloat(document.getElementById('boilerEF').value) || 0.184,
-                boilerEfficiency: parseFloat(document.getElementById('boilerEfficiency').value) || 85
+                boilerEF: parseNumField(document.getElementById('boilerEF').value, 0.184),
+                boilerEfficiency: parseNumField(document.getElementById('boilerEfficiency').value, 85)
             });
             calculateProductionEnergyTotals();
         }
@@ -395,19 +494,21 @@
 
             document.getElementById('gridElectricity').value = state.gridElectricity !== undefined ? state.gridElectricity : 5000;
             document.getElementById('gridEF').value = state.gridEF !== undefined ? state.gridEF : 0.85;
-            document.getElementById('facilityWaterL').value = state.facilityWaterL !== undefined ? state.facilityWaterL : 150000;
+            document.getElementById('natGasKwh').value = state.natGasKwh !== undefined ? state.natGasKwh : 8000;
+            document.getElementById('natGasEF').value = state.natGasEF !== undefined ? state.natGasEF : (state.boilerEF !== undefined ? state.boilerEF : 0.184);
+            document.getElementById('otherFuelKwh').value = state.otherFuelKwh !== undefined ? state.otherFuelKwh : 1000;
+            document.getElementById('otherFuelEF').value = state.otherFuelEF !== undefined ? state.otherFuelEF : 0.32;
             document.getElementById('renewableKwh').value = state.renewableKwh !== undefined ? state.renewableKwh : 1000;
             document.getElementById('renewableEF').value = state.renewableEF !== undefined ? state.renewableEF : 0.0;
-            document.getElementById('otherFuelKwh').value = state.otherFuelKwh !== undefined ? state.otherFuelKwh : 0;
-            document.getElementById('otherFuelEF').value = state.otherFuelEF !== undefined ? state.otherFuelEF : 0.32;
+            document.getElementById('facilityWaterL').value = state.facilityWaterL !== undefined ? state.facilityWaterL : 150000;
 
             document.getElementById('boilerFuelType').value = state.boilerFuelType || 'natural_gas';
             document.getElementById('boilerEF').value = state.boilerEF !== undefined ? state.boilerEF : 0.184;
             document.getElementById('boilerEfficiency').value = state.boilerEfficiency !== undefined ? state.boilerEfficiency : 85;
-            document.getElementById('natGasKwh').value = state.natGasKwh !== undefined ? state.natGasKwh : 8000;
 
-            handleFabricTypeChange();
-            // Update boiler hint based on current state
+            const ft = document.getElementById('fabricType').value;
+            document.getElementById('blendRow').style.display = (ft === 'blend') ? 'flex' : 'none';
+
             const fuel = document.getElementById('boilerFuelType').value;
             const hint = document.getElementById('boilerEFHint');
             if (fuel === 'electricity') {
@@ -415,7 +516,7 @@
             } else if (fuel === 'other_fuel') {
                 hint.textContent = `Other fuel boiler EF: ${document.getElementById('otherFuelEF').value} kg CO₂e/kWh (Biomass, Diesel, Coal)`;
             } else {
-                hint.textContent = 'Natural gas standard factor: 0.184 kg CO₂e/kWh';
+                hint.textContent = `Natural gas boiler EF: ${document.getElementById('natGasEF').value} kg CO₂e/kWh`;
             }
 
             calculateProductionEnergyTotals();
@@ -432,7 +533,6 @@
         document.addEventListener('DOMContentLoaded', () => {
             populateForm();
 
-            // Auto-save on all inputs
             document.querySelectorAll('input, select').forEach(el => {
                 el.addEventListener('input', saveCurrentInputs);
                 el.addEventListener('change', saveCurrentInputs);

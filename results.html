@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Results &amp; Analytics - Textile Footprint Calculator</title>
-    <link rel="stylesheet" href="css/styles.css?v=2.3">
+    <link rel="stylesheet" href="css/styles.css?v=2.4">
 </head>
 <body>
     <!-- Main Navigation Header -->
@@ -203,6 +203,8 @@
                 <thead>
                     <tr>
                         <th>Manufacturing Stage</th>
+                        <th>Energy Share (%)</th>
+                        <th>Allocated Energy (kWh)</th>
                         <th>Carbon (kg CO₂e)</th>
                         <th>Carbon Share (%)</th>
                         <th>Water (L)</th>
@@ -214,6 +216,8 @@
                 <tfoot>
                     <tr class="total-row">
                         <td><strong>TOTAL ASSESSMENT</strong></td>
+                        <td id="tfoot-pct"><strong>100%</strong></td>
+                        <td id="tfoot-kwh"><strong>0 kWh</strong></td>
                         <td id="tfoot-carbon"><strong>0</strong></td>
                         <td><strong>100%</strong></td>
                         <td id="tfoot-water"><strong>0</strong></td>
@@ -246,24 +250,29 @@
                 <span class="badge-tag badge-blue">Allocation Basis</span>
             </div>
             <p class="section-desc" style="color: #0369a1; margin-bottom: 1rem;">
-                Process stage electricity emissions are allocated proportionally from the factory baseline:
-                <strong>Per stage EF = Total EF &times; (Per stage electricity / Total electricity)</strong>.
+                Every manufacturing stage calculates its electricity carbon emissions as a percentage share of the Production Stage combined total:
+                <strong>Stage Emissions = Total Emissions &times; (Stage % / 100)</strong>.
             </p>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem;">
                 <div style="background: #ffffff; padding: 1rem; border-radius: var(--radius-sm); border: 1px solid #bae6fd;">
                     <div style="font-size: 0.76rem; font-weight: 700; color: #0369a1; text-transform: uppercase;">Total Factory Electricity</div>
                     <div id="resTotalProdElectricity" style="font-size: 1.35rem; font-weight: 800; color: #0284c7; margin: 0.2rem 0;">0 kWh</div>
                     <small style="color: #64748b; font-size: 0.78rem;">National Grid + Natural Gas + Other Fuel + Renewable</small>
                 </div>
                 <div style="background: #ffffff; padding: 1rem; border-radius: var(--radius-sm); border: 1px solid #bae6fd;">
-                    <div style="font-size: 0.76rem; font-weight: 700; color: #0369a1; text-transform: uppercase;">Total Factory EF (Total Emissions)</div>
+                    <div style="font-size: 0.76rem; font-weight: 700; color: #0369a1; text-transform: uppercase;">Total Emissions (All Sources)</div>
                     <div id="resTotalProdEF" style="font-size: 1.35rem; font-weight: 800; color: #059669; margin: 0.2rem 0;">0.0 kg CO₂e</div>
                     <small style="color: #64748b; font-size: 0.78rem;">(Grid&times;EF) + (Gas&times;EF) + (Other&times;EF) + (Renew&times;EF)</small>
                 </div>
                 <div style="background: #ffffff; padding: 1rem; border-radius: var(--radius-sm); border: 1px solid #bae6fd;">
-                    <div style="font-size: 0.76rem; font-weight: 700; color: #0369a1; text-transform: uppercase;">Allocated Stage Electricity EF</div>
+                    <div style="font-size: 0.76rem; font-weight: 700; color: #0369a1; text-transform: uppercase;">Composite Emission Factor</div>
                     <div id="resAllocatedEF" style="font-size: 1.35rem; font-weight: 800; color: #0f766e; margin: 0.2rem 0;">0.000 kg CO₂e/kWh</div>
-                    <small style="color: #64748b; font-size: 0.78rem;">Total EF / Total Electricity</small>
+                    <small style="color: #64748b; font-size: 0.78rem;">Total Emissions / Total Electricity</small>
+                </div>
+                <div style="background: #ffffff; padding: 1rem; border-radius: var(--radius-sm); border: 1px solid #bae6fd;">
+                    <div style="font-size: 0.76rem; font-weight: 700; color: #0369a1; text-transform: uppercase;">Total Energy Share Allocated</div>
+                    <div id="resTotalAllocPct" style="font-size: 1.35rem; font-weight: 800; color: #059669; margin: 0.2rem 0;">0.0%</div>
+                    <small style="color: #64748b; font-size: 0.78rem;">Sum of % across all active stages</small>
                 </div>
             </div>
         </section>
@@ -336,11 +345,8 @@
         }
 
         function renderResultsUI() {
-            // Get or calculate results
-            currentResults = getLastCalculationResults();
-            if (!currentResults) {
-                currentResults = calculateProjectFootprint();
-            }
+            // Always recalculate fresh results so edits on any page are reflected immediately
+            currentResults = calculateProjectFootprint();
 
             const r = currentResults;
             const pw = r.prodWeight || 1000;
@@ -377,9 +383,13 @@
             r.stages.forEach(s => {
                 const cp = r.totalCarbon > 0 ? ((s.carbon / r.totalCarbon) * 100).toFixed(1) : '0.0';
                 const wp = r.totalWater > 0 ? ((s.water / r.totalWater) * 100).toFixed(1) : '0.0';
+                const ep = (s.elecPct !== undefined ? s.elecPct : 0).toFixed(1);
+                const ekwh = formatNum(s.allocatedKwh !== undefined ? s.allocatedKwh : 0, 0);
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td><strong>${s.name}</strong></td>
+                    <td><span class="badge-tag badge-blue">${ep}%</span></td>
+                    <td>${ekwh} kWh</td>
                     <td>${formatNum(s.carbon, 1)}</td>
                     <td><span class="badge-tag">${cp}%</span></td>
                     <td>${formatNum(s.water, 0)}</td>
@@ -389,6 +399,12 @@
                 tbody.appendChild(tr);
             });
 
+            if (document.getElementById('tfoot-pct')) {
+                document.getElementById('tfoot-pct').innerHTML = `<strong>${formatNum(r.totalAllocatedPct || 0, 1)}%</strong>`;
+            }
+            if (document.getElementById('tfoot-kwh')) {
+                document.getElementById('tfoot-kwh').innerHTML = `<strong>${formatNum(r.totalAllocatedKwh || 0, 0)} kWh</strong>`;
+            }
             document.getElementById('tfoot-carbon').innerHTML = `<strong>${formatNum(r.totalCarbon, 1)}</strong>`;
             document.getElementById('tfoot-water').innerHTML = `<strong>${formatNum(r.totalWater, 0)}</strong>`;
 
@@ -401,6 +417,12 @@
             }
             if (document.getElementById('resAllocatedEF')) {
                 document.getElementById('resAllocatedEF').textContent = `${(r.stageAllocatedEF !== undefined ? r.stageAllocatedEF : 0).toFixed(3)} kg CO₂e/kWh`;
+            }
+            if (document.getElementById('resTotalAllocPct')) {
+                const pctVal = r.totalAllocatedPct || 0;
+                const elPct = document.getElementById('resTotalAllocPct');
+                elPct.textContent = `${pctVal.toFixed(1)}%${pctVal > 100.01 ? ' (Over 100%)' : ''}`;
+                elPct.style.color = pctVal > 100.01 ? '#dc2626' : (Math.abs(pctVal - 100) <= 0.01 ? '#059669' : '#0284c7');
             }
 
             // 2. Energy Breakdown
@@ -510,9 +532,9 @@
             csv += `Water Saved via Rain & Recycled (L),${r.totalSavedWater.toFixed(0)}\n\n`;
 
             csv += 'STAGE-BY-STAGE BREAKDOWN\n';
-            csv += 'Stage,Carbon (kg CO2e),Water (L),Details\n';
+            csv += 'Stage,Energy Share (%),Allocated Energy (kWh),Carbon (kg CO2e),Water (L),Details\n';
             r.stages.forEach(s => {
-                csv += `"${s.name}",${s.carbon.toFixed(2)},${s.water.toFixed(0)},"${(s.details || '').replace(/"/g, '""')}"\n`;
+                csv += `"${s.name}",${(s.elecPct || 0).toFixed(1)},${(s.allocatedKwh || 0).toFixed(1)},${s.carbon.toFixed(2)},${s.water.toFixed(0)},"${(s.details || '').replace(/"/g, '""')}"\n`;
             });
 
             csv += '\nENERGY PROFILE\n';

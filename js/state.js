@@ -17,20 +17,24 @@ function getDefaultState() {
         includeEtp: true,
         includePackaging: true,
 
-        // 1. Production Overview (Raw material segment removed!)
+        // 1. Production Overview (Raw material segment removed)
         fabricType: 'cotton',
         productionWeight: 1000,
         cottonRatio: 60,
         polyRatio: 40,
 
-        // 2. Factory General Energy & Utilities (Reference Benchmarks - Display Only)
+        // 2. Factory Electricity & Energy Sources (Master Baseline for All Stages)
+        // Total Electricity = National Grid + Natural Gas + Other Fuel + Renewable
+        // Total Emissions = sum(source kWh * source EF)
         gridElectricity: 5000,
         gridEF: 0.85,
-        facilityWaterL: 150000,
+        natGasKwh: 8000,
+        natGasEF: 0.184,
+        otherFuelKwh: 1000,
+        otherFuelEF: 0.32,
         renewableKwh: 1000,
         renewableEF: 0.0,
-        otherFuelKwh: 0,
-        otherFuelEF: 0.32,
+        facilityWaterL: 150000,
 
         // 2b. Boiler & Process Steam Generation System
         boilerFuelType: 'natural_gas', // 'natural_gas' | 'electricity' | 'other_fuel'
@@ -38,25 +42,19 @@ function getDefaultState() {
         boilerEfficiency: 85,          // %
         boilerCapacityTph: 5.0,        // Tons steam/hr
         boilerRatedPressureBar: 10,    // Bar
-        natGasKwh: 8000,               // Reference baseline fuel/steam energy
-        natGasEF: 0.184,
 
-        // 3. Spinning
-        spinGridKwh: 800,
-        spinGasKwh: 200,
-        spinRenewableKwh: 0,
+        // 3. Spinning (Percentage of Production Total Electricity/Energy)
+        spinElecPct: 18,
         spinWater: 500,
         spinWastePercent: 5.0,
 
-        // 3b. Yarn Dyeing (Package, Hank, Beam coloration below spinning)
+        // 3b. Yarn Dyeing (Optional stage below spinning)
         chkYarnDyeing: false,
         yarnDyeMethod: 'package',
         yarnDyeClass: 'reactive',
         yarnDyeLiquorRatio: 8.0,
         yarnDyeNumWashes: 3,
-        yarnDyeGridKwh: 350,
-        yarnDyeGasKwh: 1400,
-        yarnDyeRenewableKwh: 0,
+        yarnDyeElecPct: 8,
         yarnDyeWaterFresh: 25000,
         yarnDyeWaterRecycled: 0,
         yarnDyeChems: [
@@ -66,22 +64,13 @@ function getDefaultState() {
 
         // 4. Fabric Formation (Weaving / Knitting)
         weaveType: 'weaving', // 'weaving' or 'knitting'
-        weaveGridKwh: 600,
-        weaveGasKwh: 100,
-        weaveRenewableKwh: 0,
+        weaveElecPct: 16,
         weaveWater: 200,
-        // Weaving chemicals list (Used for sizing preparation)
         weaveChems: [
             { id: 'wchem_1', key: 'starch', customName: '', qty: 50, ef: 1.20 }
         ],
 
         // 5. Pre-treatment (Utilities unified with Dyeing; not counted twice)
-        preGridKwh: 0,
-        preGasKwh: 0,
-        preRenewableKwh: 0,
-        preWaterFresh: 0,
-        preWaterRain: 0,
-        preWaterRecycled: 0,
         preChems: [
             { id: 'pchem_1', key: 'naoh', customName: '', qty: 30, ef: 1.20 },
             { id: 'pchem_2', key: 'h2o2', customName: '', qty: 25, ef: 0.80 }
@@ -91,12 +80,10 @@ function getDefaultState() {
         chkBleaching: true,
         chkMercerizing: false,
 
-        // 6. Dyeing & Wet Preparation Utilities (Single combined energy & water for Pre-treatment + Dyeing)
+        // 6. Dyeing & Wet Preparation Utilities (Single combined energy % & water for Pre-treatment + Dyeing)
         dyeMethod: 'exhaust',
         dyeClass: 'reactive',
-        dyeGridKwh: 600,
-        dyeGasKwh: 3000,
-        dyeRenewableKwh: 0,
+        dyeElecPct: 25,
         dyeWaterFresh: 80000,
         dyeWaterRain: 0,
         dyeWaterRecycled: 0,
@@ -113,9 +100,7 @@ function getDefaultState() {
         printType: 'all',
         printMethod: 'rotary',
         printCoveragePercent: 65,
-        printGridKwh: 350,
-        printGasKwh: 850,
-        printRenewableKwh: 0,
+        printElecPct: 8,
         printWaterFresh: 18000,
         printWaterRecycled: 0,
         printChems: [
@@ -124,10 +109,8 @@ function getDefaultState() {
             { id: 'prchem_3', key: 'thickener', customName: '', qty: 15, ef: 1.50 }
         ],
 
-        // 8. Finishing
-        finGridKwh: 300,
-        finGasKwh: 1500,
-        finRenewableKwh: 0,
+        // 8. Finishing (Chemical & Mechanical Finishing)
+        finElecPct: 10,
         finWaterFresh: 20000,
         finWaterRain: 0,
         finWaterRecycled: 0,
@@ -139,24 +122,11 @@ function getDefaultState() {
         chkSanforizing: false,
         chkBrushing: false,
 
-        // Garments (Fabric to Clothing, Printing & Washing)
+        // 9. Garments (Fabric to Clothing & Washing)
         chkGarments: true,
-        garmentCuttingSewingGridKwh: 450,
+        garmentCutSewElecPct: 8,
         garmentCuttingLossPercent: 12.0,
-        chkGarmentPrinting: true,
-        garmentPrintMethod: 'screen',
-        garmentPrintGridKwh: 120,
-        garmentPrintGasKwh: 350,
-        garmentPrintRenewableKwh: 0,
-        garmentPrintWaterFresh: 3000,
-        garmentPrintWaterRecycled: 0,
-        garmentPrintChems: [
-            { id: 'gpchem_1', key: 'plastisol_ink', customName: '', qty: 15, ef: 4.80 },
-            { id: 'gpchem_2', key: 'garment_binder', customName: '', qty: 8, ef: 3.20 }
-        ],
-        garmentWashGridKwh: 250,
-        garmentWashGasKwh: 1200,
-        garmentWashRenewableKwh: 0,
+        garmentWashElecPct: 6,
         garmentWashWaterFresh: 25000,
         garmentWashWaterRecycled: 0,
         garmentChems: [
@@ -164,10 +134,9 @@ function getDefaultState() {
             { id: 'gchem_2', key: 'garment_softener', customName: '', qty: 20, ef: 3.80 }
         ],
 
-        // 9. Wastewater Treatment (ETP)
+        // 10. Wastewater Treatment (ETP)
         chkETP: true,
-        etpGridKwh: 300,
-        etpGasKwh: 0,
+        etpElecPct: 6,
         etpSludgeKg: 100,
         etpSludgeEF: 0.50,
         etpWaterRecovered: 0,
@@ -176,7 +145,7 @@ function getDefaultState() {
             { id: 'echem_2', key: 'poly_flocculant', customName: '', qty: 5, ef: 2.90 }
         ],
 
-        // 10. Packaging Materials & Operations (Transportation removed per requirement)
+        // 11. Packaging Materials & Operations
         packPlasticKg: 20,
         packPlasticEF: 3.10,
         packCardboardKg: 30,
@@ -185,8 +154,177 @@ function getDefaultState() {
         packPaperTagsEF: 1.10,
         packHangersKg: 8,
         packHangersEF: 2.20,
-        packGridKwh: 60,
-        packGasKwh: 40
+        packElecPct: 3
+    };
+}
+
+/**
+ * Helper to parse numeric state field safely with default fallback
+ */
+function parseNumField(val, fallback = 0) {
+    if (val === undefined || val === null || val === '') return fallback;
+    const num = parseFloat(val);
+    return Number.isFinite(num) ? num : fallback;
+}
+
+/**
+ * Compute Production Stage Master Electricity & Emissions Baseline
+ * Combines National Grid + Natural Gas + Other Fuel + Renewable Energy
+ */
+function getProductionEnergyBaseline(customState = null) {
+    const s = customState || getProjectState();
+
+    const gridElectricity = parseNumField(s.gridElectricity, 0);
+    const gridEF = parseNumField(s.gridEF, 0.85);
+
+    const natGasKwh = parseNumField(s.natGasKwh, 0);
+    const natGasEF = parseNumField(s.natGasEF !== undefined ? s.natGasEF : s.boilerEF, 0.184);
+
+    const otherFuelKwh = parseNumField(s.otherFuelKwh, 0);
+    const otherFuelEF = parseNumField(s.otherFuelEF, 0.32);
+
+    const renewableKwh = parseNumField(s.renewableKwh, 0);
+    const renewableEF = parseNumField(s.renewableEF, 0.0);
+
+    const gridEmissions = gridElectricity * gridEF;
+    const natGasEmissions = natGasKwh * natGasEF;
+    const otherFuelEmissions = otherFuelKwh * otherFuelEF;
+    const renewableEmissions = renewableKwh * renewableEF;
+
+    const totalProdElectricity = gridElectricity + natGasKwh + otherFuelKwh + renewableKwh;
+    const totalProdEmissions = gridEmissions + natGasEmissions + otherFuelEmissions + renewableEmissions;
+    const stageAllocatedEF = totalProdElectricity > 0 ? (totalProdEmissions / totalProdElectricity) : gridEF;
+
+    return {
+        gridElectricity,
+        gridEF,
+        gridEmissions,
+        natGasKwh,
+        natGasEF,
+        natGasEmissions,
+        otherFuelKwh,
+        otherFuelEF,
+        otherFuelEmissions,
+        renewableKwh,
+        renewableEF,
+        renewableEmissions,
+        totalProdElectricity,
+        totalProdEmissions,
+        stageAllocatedEF
+    };
+}
+
+/**
+ * Compute total allocated electricity percentage across all active stages
+ */
+function getTotalAllocatedElectricityPct(customState = null) {
+    const s = customState || getProjectState();
+    let total = 0;
+
+    if (s.includeSpinning !== false) {
+        total += parseNumField(s.spinElecPct, 0);
+        if (s.chkYarnDyeing) {
+            total += parseNumField(s.yarnDyeElecPct, 0);
+        }
+    }
+    if (s.includeFabrication !== false) {
+        total += parseNumField(s.weaveElecPct, 0);
+    }
+    if (s.includeWetProcessing !== false) {
+        total += parseNumField(s.dyeElecPct, 0);
+        total += parseNumField(s.finElecPct, 0);
+    }
+    if (s.includePrinting !== false && s.chkPrinting !== false) {
+        total += parseNumField(s.printElecPct, 0);
+    }
+    if (s.includeGarments !== false && s.chkGarments !== false) {
+        total += parseNumField(s.garmentCutSewElecPct, 0);
+        total += parseNumField(s.garmentWashElecPct, 0);
+    }
+    if (s.includeEtp !== false && s.chkETP !== false) {
+        total += parseNumField(s.etpElecPct, 0);
+    }
+    if (s.includePackaging !== false) {
+        total += parseNumField(s.packElecPct, 0);
+    }
+
+    return total;
+}
+
+/**
+ * Compute kWh and kg CO2e for a given percentage share of Production total
+ */
+function getStageEnergyFromPct(pct, baseline = null) {
+    const b = baseline || getProductionEnergyBaseline();
+    const p = Math.max(0, parseNumField(pct, 0));
+    const ratio = p / 100;
+    return {
+        pct: p,
+        kwh: b.totalProdElectricity * ratio,
+        carbon: b.totalProdEmissions * ratio
+    };
+}
+
+/**
+ * Render live energy allocation preview box on stage pages
+ */
+function updateStageEnergyPreview(pctInputId, previewElId) {
+    const el = document.getElementById(previewElId);
+    const input = document.getElementById(pctInputId);
+    if (!el || !input) return;
+
+    const state = getProjectState();
+    const baseline = getProductionEnergyBaseline(state);
+    const pct = parseNumField(input.value, 0);
+    const m = getStageEnergyFromPct(pct, baseline);
+
+    el.innerHTML = `<strong>${m.pct.toFixed(1)}%</strong> of ${baseline.totalProdElectricity.toLocaleString('en-US', { maximumFractionDigits: 0 })} kWh = <strong>${m.kwh.toLocaleString('en-US', { maximumFractionDigits: 1 })} kWh</strong> &bull; <strong>${m.carbon.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg CO₂e</strong>`;
+}
+
+/**
+ * Render page-level Production Allocation Summary banner (optional container)
+ */
+function updateAllocationStatusBanner(bannerId) {
+    const el = document.getElementById(bannerId);
+    if (!el) return;
+
+    const state = getProjectState();
+    const baseline = getProductionEnergyBaseline(state);
+    const totalPct = getTotalAllocatedElectricityPct(state);
+    const isOver = totalPct > 100.01;
+    const isExact = Math.abs(totalPct - 100) <= 0.01;
+    const pctColor = isOver ? '#dc2626' : (isExact ? '#059669' : '#0284c7');
+
+    el.innerHTML = `
+        <div class="alloc-banner-grid">
+            <div class="alloc-banner-item">
+                <span class="alloc-banner-label">Production Total Electricity</span>
+                <span class="alloc-banner-val">${baseline.totalProdElectricity.toLocaleString('en-US', { maximumFractionDigits: 0 })} kWh</span>
+            </div>
+            <div class="alloc-banner-item">
+                <span class="alloc-banner-label">Total Emissions (All Sources)</span>
+                <span class="alloc-banner-val" style="color: #059669;">${baseline.totalProdEmissions.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg CO₂e</span>
+            </div>
+            <div class="alloc-banner-item">
+                <span class="alloc-banner-label">Composite Emission Factor</span>
+                <span class="alloc-banner-val" style="color: #0f766e;">${baseline.stageAllocatedEF.toFixed(3)} kg CO₂e/kWh</span>
+            </div>
+            <div class="alloc-banner-item">
+                <span class="alloc-banner-label">Total Allocated Across Active Stages</span>
+                <span class="alloc-banner-val" style="color: ${pctColor};">${totalPct.toFixed(1)}%${isOver ? ' (Exceeds 100%)' : ''}</span>
+            </div>
+        </div>
+    `;
+}
+
+/**
+ * Simple debounce utility
+ */
+function debounce(fn, delay = 300) {
+    let timer;
+    return function (...args) {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn.apply(this, args), delay);
     };
 }
 
@@ -279,6 +417,9 @@ function handleSliderButtonClick(stateKey) {
 
     if (typeof updateSegmentUI === 'function') {
         updateSegmentUI(newActiveState);
+    }
+    if (typeof refreshEnergyPreviews === 'function') {
+        refreshEnergyPreviews();
     }
 
     const stageTitles = {
@@ -377,8 +518,7 @@ function saveCustomChemFromRow(btn, category) {
     const saved = saveCustomChemical(category, null, chemName, ef);
     if (saved) {
         showToast(`Saved "${chemName}" (EF: ${ef}) to Chemical Library!`, 'success');
-        
-        // Refresh all dropdowns for this category
+
         document.querySelectorAll(`.chem-row[data-category="${category}"]`).forEach(r => {
             const select = r.querySelector('.chem-select');
             const currentVal = select.value === 'custom' ? saved.key : select.value;

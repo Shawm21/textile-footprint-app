@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Textile Printing - Textile Footprint Calculator</title>
-    <link rel="stylesheet" href="css/styles.css?v=2.3">
+    <link rel="stylesheet" href="css/styles.css?v=2.4">
 </head>
 <body>
     <!-- Main Navigation Header -->
@@ -88,6 +88,9 @@
             <p class="page-subtitle">Configure continuous roll-to-roll fabric printing (rotary, flatbed, digital inkjet) and apparel placement printing (screen, DTG, sublimation, discharge).</p>
         </div>
 
+        <!-- PRODUCTION ALLOCATION STATUS BANNER -->
+        <div class="alloc-banner" id="allocStatusBanner"></div>
+
         <!-- MASTER SEGMENT ON/OFF TOGGLE SWITCH -->
         <div class="segment-switch-card" id="segmentSwitchBanner">
             <div class="segment-switch-info">
@@ -153,29 +156,20 @@
                 </div>
             </section>
 
-            <!-- SECTION 2: Printing Energy Consumption -->
+            <!-- SECTION 2: Printing Energy Share (%) -->
             <section class="card" id="sec-print-energy">
                 <div class="card-header-styled">
-                    <h2><span>Printing Energy Consumption</span></h2>
+                    <h2><span>Printing Electricity &amp; Energy Share (%)</span></h2>
                     <span class="badge-tag badge-amber">Energy</span>
                 </div>
-                <p class="section-desc">Electrical power for drives, exposure, digital printheads, and thermal energy for curing tunnel ovens and loop steamers.</p>
+                <p class="section-desc">Enter the percentage (%) of the Production Stage's total combined electricity/energy used for printing, drying, and steaming.</p>
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="printGridKwh">Grid Electricity for Printing (kWh)</label>
-                        <input type="number" id="printGridKwh" value="350" min="0" step="1">
-                        <small>Carousels, rotary cylinders, screen exposure, flash curing units</small>
-                    </div>
-                    <div class="form-group">
-                        <label for="printGasKwh">Natural Gas / Thermal Energy for Curing &amp; Steaming (kWh)</label>
-                        <input type="number" id="printGasKwh" value="850" min="0" step="1">
-                        <small>Conveyor dryer ovens, polymerization tunnels, fixative loop steamers</small>
-                    </div>
-                    <div class="form-group">
-                        <label for="printRenewableKwh">Renewable Electricity (kWh)</label>
-                        <input type="number" id="printRenewableKwh" value="0" min="0" step="1">
-                        <small>On-site rooftop solar PV or purchased green renewable power</small>
+                        <label for="printElecPct">Printing Share of Total Electricity / Energy (%)</label>
+                        <input type="number" id="printElecPct" value="8" min="0" max="100" step="0.1">
+                        <small>Carousels, rotary cylinders, flash curing, conveyor dryers, and loop steamers</small>
+                        <div class="alloc-preview-pill" id="printElecPreview">Calculating...</div>
                     </div>
                 </div>
             </section>
@@ -307,6 +301,11 @@
             });
         }
 
+        function refreshEnergyPreviews() {
+            updateStageEnergyPreview('printElecPct', 'printElecPreview');
+            updateAllocationStatusBanner('allocStatusBanner');
+        }
+
         function saveCurrentInputs() {
             const sliderBtn = document.getElementById('btnSliderPrinting');
             const isPrintOn = sliderBtn ? sliderBtn.classList.contains('active') : true;
@@ -316,14 +315,13 @@
                 chkPrinting: isPrintOn,
                 printType: document.getElementById('printType').value,
                 printMethod: document.getElementById('printMethod').value,
-                printCoveragePercent: parseFloat(document.getElementById('printCoveragePercent').value) || 65,
-                printGridKwh: parseFloat(document.getElementById('printGridKwh').value) || 0,
-                printGasKwh: parseFloat(document.getElementById('printGasKwh').value) || 0,
-                printRenewableKwh: parseFloat(document.getElementById('printRenewableKwh').value) || 0,
-                printWaterFresh: parseFloat(document.getElementById('printWaterFresh').value) || 0,
-                printWaterRecycled: parseFloat(document.getElementById('printWaterRecycled').value) || 0
+                printCoveragePercent: parseNumField(document.getElementById('printCoveragePercent').value, 65),
+                printElecPct: parseNumField(document.getElementById('printElecPct').value, 0),
+                printWaterFresh: parseNumField(document.getElementById('printWaterFresh').value, 0),
+                printWaterRecycled: parseNumField(document.getElementById('printWaterRecycled').value, 0)
             });
             syncChemRowData('printChem');
+            refreshEnergyPreviews();
         }
 
         function populateForm() {
@@ -335,9 +333,7 @@
             document.getElementById('printType').value = state.printType || 'all';
             document.getElementById('printMethod').value = state.printMethod || 'rotary';
             document.getElementById('printCoveragePercent').value = state.printCoveragePercent !== undefined ? state.printCoveragePercent : 65;
-            document.getElementById('printGridKwh').value = state.printGridKwh !== undefined ? state.printGridKwh : 350;
-            document.getElementById('printGasKwh').value = state.printGasKwh !== undefined ? state.printGasKwh : 850;
-            document.getElementById('printRenewableKwh').value = state.printRenewableKwh !== undefined ? state.printRenewableKwh : 0;
+            document.getElementById('printElecPct').value = state.printElecPct !== undefined ? state.printElecPct : 8;
             document.getElementById('printWaterFresh').value = state.printWaterFresh !== undefined ? state.printWaterFresh : 18000;
             document.getElementById('printWaterRecycled').value = state.printWaterRecycled !== undefined ? state.printWaterRecycled : 0;
 
@@ -351,15 +347,16 @@
             pChems.forEach(c => {
                 addChemRowToContainer('printChemContainer', 'printChem', c);
             });
+
+            refreshEnergyPreviews();
         }
 
         document.addEventListener('DOMContentLoaded', () => {
             populateForm();
 
-            const inputs = document.querySelectorAll('input:not([type="checkbox"]), select');
-            inputs.forEach(input => {
+            document.querySelectorAll('input:not(.chem-qty):not(.chem-ef):not(.chem-custom-name), select:not(.chem-select)').forEach(input => {
                 input.addEventListener('change', saveCurrentInputs);
-                input.addEventListener('input', debounce(saveCurrentInputs, 500));
+                input.addEventListener('input', saveCurrentInputs);
             });
         });
     </script>

@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Machine - Dyeing Machinery Calculators - Textile Footprint Calculator</title>
+    <link rel="stylesheet" href="css/styles.css?v=2.4">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Main Navigation Header -->
+    <header class="site-header">
+        <div class="nav-container">
+            <a href="index.html" class="brand-logo">
+                <span class="brand-icon">LCA</span>
+                <span>Textile Footprint Calculator</span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="index.html" class="nav-link">Production</a></li>
+                <li><a href="spinning.html" class="nav-link">Spinning</a></li>
+                <li><a href="fabrication.html" class="nav-link">Fabrication</a></li>
+                <li><a href="wet-processing.html" class="nav-link active">Wet Processing</a></li>
+                <li><a href="printing.html" class="nav-link">Printing</a></li>
+                <li><a href="garments.html" class="nav-link">Garments</a></li>
+                <li><a href="etp.html" class="nav-link">ETP</a></li>
+                <li><a href="packaging.html" class="nav-link">Packaging</a></li>
+                <li><a href="results.html" class="nav-link">Results</a></li>
+                <li><a href="chemicals.html" class="nav-link">Chemical Library</a></li>
+                <li><a href="profile.html" class="nav-link">Orders &amp; Profile</a></li>
+            </ul>
+            <div class="user-nav-slot"></div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="wide-main">
+        <div class="page-intro" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <h1 class="page-title">Machine</h1>
+                <p class="page-subtitle">Select a textile dyeing machine to perform stage-wise electricity, steam, and carbon footprint apportionment.</p>
+            </div>
+            <div>
+                <a href="wet-processing.html" class="btn-secondary">&larr; Back to Wet Processing</a>
+            </div>
+        </div>
+
+        <!-- MACHINE SELECTOR CARD (Styled like Image 1 Dropdown with Image 2 Machine Types) -->
+        <section class="card">
+            <div class="card-header-styled">
+                <h2><span>Types of Textile Dyeing Machineries</span></h2>
+                <span class="badge-tag badge-blue" id="selectedMachineBadge">Select Machine</span>
+            </div>
+
+            <div class="chem-row" style="margin-bottom: 0;">
+                <div class="chem-select-wrap" style="min-width: 280px;">
+                    <label class="compact-label" for="machineSelect">Machine Name</label>
+                    <select id="machineSelect" class="chem-select" onchange="handleMachineSelectChange()">
+                        <option value="">-- Select a Textile Dyeing Machine --</option>
+                        <option value="hank">1. Hank Dyeing Machine</option>
+                        <option value="package">2. Package Dyeing Machine</option>
+                        <option value="beam">3. Beam Dyeing Machine</option>
+                        <option value="jet">4. Jet Dyeing Machine</option>
+                        <option value="jig">5. Jig Dyeing Machine</option>
+                        <option value="paddle">6. Paddle Dyeing Machine</option>
+                        <option value="winch">7. Winch Dyeing Machine</option>
+                        <option value="sample">8. Sample Dyeing Machine</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- PROMPT WHEN NO MACHINE IS SELECTED -->
+        <div id="machineEmptyPrompt" class="segment-disabled-notice">
+            <h3>Select a Machine Above</h3>
+            <p>Choose a machine from the <strong>Machine Name</strong> dropdown to open its calculator.</p>
+            <p>Available calculators: <strong>Jet Dyeing Machine</strong> and <strong>Winch Dyeing Machine</strong>.</p>
+        </div>
+
+        <!-- DEVELOPING NOTICE FOR OTHER 6 MACHINES -->
+        <div id="machineDevelopingNotice" class="machine-developing-card" style="display: none;">
+            <span class="badge-tag badge-amber" style="font-size: 0.8rem; margin-bottom: 0.8rem;">In Development</span>
+            <h3 id="developingMachineName">Machine Calculator</h3>
+            <p>We are currently developing the electricity, steam, and carbon footprint calculator for this dyeing machine.</p>
+            <p><strong>Thank you for your patience!</strong></p>
+            <div class="machine-dev-actions">
+                <button type="button" class="btn-primary" onclick="selectMachine('jet')">Open Jet Dyeing Machine</button>
+                <button type="button" class="btn-secondary" onclick="selectMachine('winch')">Open Winch Dyeing Machine</button>
+            </div>
+        </div>
+
+        <!-- ================================================================
+             4. JET DYEING MACHINE CALCULATOR (MAIN SITE AESTHETIC)
+             ================================================================ -->
+        <div id="jetMachineSection" style="display: none;">
+            <section class="card">
+                <div class="card-header-styled">
+                    <div>
+                        <h2><span>Jet Dyeing Electricity &amp; Carbon Footprint Apportionment</span></h2>
+                        <p class="section-desc" style="margin-bottom: 0;">Stage-wise disaggregation of Electricity (kWh), Steam (kg), and Carbon Footprint (kg CO₂e) with custom Load Factor overrides.</p>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        <button type="button" class="btn-secondary" style="padding: 0.45rem 0.9rem; font-size: 0.82rem;" onclick="jetResetToScreenProgram()">Reset DLS-8800 Stages</button>
+                        <button type="button" class="btn-primary" style="padding: 0.45rem 0.9rem; font-size: 0.82rem;" onclick="jetExportCSV()">Export Carbon CSV</button>
+                    </div>
+                </div>
+
+                <h3>Machine &amp; Physical Batch Parameters</h3>
+                <div class="machine-params-grid">
+                    <div class="machine-param-card">
+                        <span class="machine-param-label">Total Batch Electricity</span>
+                        <div class="machine-param-input-wrap">
+                            <input type="number" id="jetTotalKWh" value="120.0" step="0.5" class="machine-param-input">
+                            <span class="machine-param-unit">kWh</span>
+                        </div>
+                    </div>
+                    <div class="machine-param-card highlight">
+                        <span class="machine-param-label" style="color: #0284c7;">Initial Water Temp</span>
+                        <div class="machine-param-input-wrap">
+                            <input type="number" id="jetInitialTemp" value="40" step="1" class="machine-param-input">
+                            <span class="machine-param-unit">&deg;C</span>
+                        </div>
+                    </div>
+                    <div class="machine-param-card">
+                        <span class="machine-param-label">Pump Rating</span>
+                        <div class="machine-param-input-wrap">
+                            <input type="number" id="jetPumpKW" value="30.0" step="0.5" class="machine-param-input">
+                            <span class="machine-param-unit">kW</span>
+                        </div>
+                    </div>
+                    <div class="machine-param-card">
+                        <span class="machine-param-label">Reel Rating</span>
+                        <div class="machine-param-input-wrap">
+                            <input type="number" id="jetReelKW" value="5.5" step="0.5" class="machine-param-input">
+                            <span class="machine-param-unit">kW</span>
+                        </div>
+                    </div>
+                    <div class="machine-param-card">
+                        <span class="machine-param-label">Fabric Weight</span>
+                        <div class="machine-param-input-wrap">
+                            <input type="number" id="jetFabricWeight" value="300" step="10" class="machine-param-input">
+                            <span class="machine-param-unit">kg</span>
+                        </div>
+                    </div>
+                    <div class="machine-param-card">
+                        <span class="machine-param-label">Liquor Ratio (L:G)</span>
+                        <div class="machine-param-input-wrap">
+                            <span class="machine-param-unit" style="font-weight: 700;">1:</span>
+                            <input type="number" id="jetLiquorRatio" value="8" step="0.5" class="machine-param-input">
+                            <span class="machine-param-unit">L</span>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 1.2rem;">Utility Emission Factors &amp; Parameters</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="jetElecEF">Grid Electricity EF (kg CO₂e/kWh)</label>
+                        <input type="number" id="jetElecEF" value="0.75" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label for="jetSteamEF">Boiler Steam EF (kg CO₂e/kg steam)</label>
+                        <input type="number" id="jetSteamEF" value="0.25" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label for="jetMaxRPM">Max Reel Speed (RPM)</label>
+                        <input type="number" id="jetMaxRPM" value="50" step="1">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Jet Stage & Chemical Table -->
+            <section class="card">
+                <div class="card-header-styled">
+                    <div>
+                        <h2><span>Process Stages &amp; Wet Processing Chemicals</span></h2>
+                        <p class="section-desc" style="margin-bottom: 0;">Set chemical dosing, custom emission factors (kg CO₂e/kg), and override Load Factors (LF).</p>
+                    </div>
+                    <button type="button" class="btn-primary" style="padding: 0.45rem 0.9rem; font-size: 0.82rem;" onclick="jetAddStageRow()">+ Add Stage</button>
+                </div>
+
+                <div class="machine-table-wrap">
+                    <table class="machine-table">
+                        <thead>
+                            <tr>
+                                <th>Stage</th>
+                                <th style="min-width: 115px;">Control Mode</th>
+                                <th>Time (m)</th>
+                                <th>Temp (&deg;C)</th>
+                                <th>Gradient</th>
+                                <th>RPM</th>
+                                <th>Load Factor</th>
+                                <th style="min-width: 300px;">Chemical Selection &amp; Custom EF (kg CO₂e/kg)</th>
+                                <th style="text-align: right;">Elect. (kWh)</th>
+                                <th style="text-align: right;">Steam (kg)</th>
+                                <th style="text-align: right;">Carbon (kg CO₂e)</th>
+                                <th style="text-align: center;">Del</th>
+                            </tr>
+                        </thead>
+                        <tbody id="jetRecipeTableBody"></tbody>
+                        <tfoot>
+                            <tr>
+                                <td>BATCH TOTAL:</td>
+                                <td></td>
+                                <td id="jetFootTotalTime" style="color: #0284c7;">161 min</td>
+                                <td colspan="5"></td>
+                                <td id="jetFootTotalKWh" style="text-align: right; color: #059669;">120.00 kWh</td>
+                                <td id="jetFootTotalSteam" style="text-align: right; color: #d97706;">645 kg</td>
+                                <td id="jetFootTotalCO2" style="text-align: right; color: #be123c;">320.5 kg</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Jet KPI Summary Cards -->
+            <div class="results-kpi-grid">
+                <div class="kpi-card kpi-duration">
+                    <div class="kpi-title">Total Program Duration</div>
+                    <div class="kpi-value" id="jetKpiDuration">161 min</div>
+                    <div class="kpi-unit" id="jetKpiDurationHours">2.68 hours</div>
+                </div>
+                <div class="kpi-card kpi-energy">
+                    <div class="kpi-title">Total Batch Electricity</div>
+                    <div class="kpi-value" id="jetKpiKWh">120.00 kWh</div>
+                    <div class="kpi-unit">100.0% Accounted</div>
+                </div>
+                <div class="kpi-card kpi-steam">
+                    <div class="kpi-title">Total Steam Generated</div>
+                    <div class="kpi-value" id="jetKpiSteam">645 kg</div>
+                    <div class="kpi-unit">Saturated Boiler Steam</div>
+                </div>
+                <div class="kpi-card kpi-rose">
+                    <div class="kpi-title">Total Carbon Footprint</div>
+                    <div class="kpi-value" id="jetKpiCO2">320.5 kg</div>
+                    <div class="kpi-unit" id="jetKpiCO2PerKg">1.07 kg CO₂e / kg fabric</div>
+                </div>
+            </div>
+
+            <!-- Jet Visual Charts -->
+            <section class="card">
+                <div class="card-header-styled">
+                    <h2><span>Stage Energy &amp; Carbon Analytics</span></h2>
+                    <span class="badge-tag badge-emerald">Interactive Distribution</span>
+                </div>
+                <div class="machine-chart-grid">
+                    <div class="machine-chart-box">
+                        <h3 style="margin-top: 0; margin-bottom: 0.6rem; font-size: 0.85rem; text-transform: uppercase;">Stage Energy Shares</h3>
+                        <div class="machine-donut-wrap">
+                            <canvas id="jetEnergyDonutChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="machine-chart-box" style="justify-content: space-between;">
+                        <div>
+                            <h3 style="margin-top: 0; font-size: 0.85rem; text-transform: uppercase;">Stage Energy &amp; Carbon Timeline</h3>
+                            <p class="section-desc">Relative electrical share across sequential process stages:</p>
+                            <div class="machine-bar" id="jetTimelineBar"></div>
+                        </div>
+                        <div class="machine-legend" id="jetLegendContainer"></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ================================================================
+             7. WINCH DYEING MACHINE CALCULATOR (MAIN SITE AESTHETIC)
+             ================================================================ -->
+        <div id="winchMachineSection" style="display: none;">
+            <!-- Winch Batch & Machine Inputs -->
+            <section class="card">
+                <div class="card-header-styled">
+                    <div>
+                        <h2><span>Winch Exhaust Dyeing &mdash; Electricity &amp; Carbon Allocation</span></h2>
+                        <p class="section-desc" style="margin-bottom: 0;">1. Batch &amp; Machine Inputs for Winch Dyeing Machine.</p>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        <button type="button" id="winchReset" class="btn-secondary" style="padding: 0.45rem 0.9rem; font-size: 0.82rem;">Reset Example</button>
+                        <button type="button" id="winchExport" class="btn-primary" style="padding: 0.45rem 0.9rem; font-size: 0.82rem;">Export CSV</button>
+                    </div>
+                </div>
+
+                <div class="machine-params-grid">
+                    <div class="machine-param-card"><label class="machine-param-label" for="winch_totalKWh">Measured Batch Electricity (kWh)</label><input class="m-input m-mono" id="winch_totalKWh" type="number" min="0" step="any" value="45"></div>
+                    <div class="machine-param-card highlight"><label class="machine-param-label" for="winch_initialTemp">Initial Bath Temp (&deg;C)</label><input class="m-input m-mono" id="winch_initialTemp" type="number" step="any" value="40"></div>
+                    <div class="machine-param-card"><label class="machine-param-label" for="winch_motorKW">Motor Shaft Output (kW)</label><input class="m-input m-mono" id="winch_motorKW" type="number" min="0" step="any" value="7.5"></div>
+                    <div class="machine-param-card"><label class="machine-param-label" for="winch_ratedRPM">Rated Reel RPM</label><input class="m-input m-mono" id="winch_ratedRPM" type="number" min="0" step="any" value="60"></div>
+                    <div class="machine-param-card"><label class="machine-param-label" for="winch_efficiency">Motor Efficiency (0&ndash;1)</label><input class="m-input m-mono" id="winch_efficiency" type="number" min="0.01" max="1" step="any" value="0.9"></div>
+                    <div class="machine-param-card"><label class="machine-param-label" for="winch_pumpKW">Pump Full-Load Input (kW)</label><input class="m-input m-mono" id="winch_pumpKW" type="number" min="0" step="any" value="2.2"></div>
+                    <div class="machine-param-card"><label class="machine-param-label" for="winch_auxKW">Auxiliary Power Active (kW)</label><input class="m-input m-mono" id="winch_auxKW" type="number" min="0" step="any" value="0.5"></div>
+                    <div class="machine-param-card"><label class="machine-param-label" for="winch_fabricKg">Fabric Mass (kg)</label><input class="m-input m-mono" id="winch_fabricKg" type="number" min="0.01" step="any" value="250"></div>
+                    <div class="machine-param-card"><label class="machine-param-label" for="winch_liquorRatio">Liquor Ratio (L/kg)</label><input class="m-input m-mono" id="winch_liquorRatio" type="number" min="0" step="any" value="15"></div>
+                    <div class="machine-param-card"><label class="machine-param-label" for="winch_elecEF">Electricity EF (kg CO₂e/kWh)</label><input class="m-input m-mono" id="winch_elecEF" type="number" min="0" step="any" value="0.75"></div>
+                    <div class="machine-param-card"><label class="machine-param-label" for="winch_steamEF">Steam EF (kg CO₂e/kg steam)</label><input class="m-input m-mono" id="winch_steamEF" type="number" min="0" step="any" value="0.25"></div>
+                    <div class="machine-param-card"><label class="machine-param-label" for="winch_steamHeat">Steam Heat Delivered (kcal/kg)</label><input class="m-input m-mono" id="winch_steamHeat" type="number" min="0.01" step="any" value="540"></div>
+                    <div class="machine-param-card"><label class="machine-param-label" for="winch_lossMultiplier">Heating Loss Multiplier (&ge;1)</label><input class="m-input m-mono" id="winch_lossMultiplier" type="number" min="1" step="any" value="1.18"></div>
+                </div>
+            </section>
+
+            <!-- Winch Torque Factor Helper -->
+            <section class="card winch-helper-card">
+                <div class="card-header-styled">
+                    <div>
+                        <h2><span>2. Torque Factor Helper</span></h2>
+                        <p class="section-desc" style="margin-bottom: 0;">Estimate a stage's Torque Factor from your VFD/inverter screen or a clamp-meter kW reading.</p>
+                    </div>
+                    <span class="badge-tag badge-emerald">Helper Tool</span>
+                </div>
+                <div class="form-row" style="align-items: flex-end; margin-bottom: 0;">
+                    <div class="form-group">
+                        <label for="winch_tfMethod">Measurement Method</label>
+                        <select id="winch_tfMethod">
+                            <option value="amps">VFD Current (Measured Amps &divide; Rated FLA)</option>
+                            <option value="kw">Clamp Meter Power (kW)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label id="winch_tfLabelA" for="winch_tfInputA">Measured VFD Amps (A)</label>
+                        <input id="winch_tfInputA" type="number" min="0" step="any" value="11.2">
+                    </div>
+                    <div class="form-group" id="winch_tfWrapB">
+                        <label id="winch_tfLabelB" for="winch_tfInputB">Motor Nameplate FLA (A)</label>
+                        <input id="winch_tfInputB" type="number" min="0.01" step="any" value="14.5">
+                    </div>
+                    <div class="form-group" id="winch_tfWrapRPM" style="display: none;">
+                        <label for="winch_tfInputRPM">Stage Reel RPM</label>
+                        <input id="winch_tfInputRPM" type="number" min="0" step="any" value="45">
+                    </div>
+                    <div class="form-group">
+                        <div class="winch-helper-out">
+                            <span>Estimated Torque Factor</span>
+                            <strong id="winch_tfResult" class="winch-ok">0.77</strong>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Winch Stage Inputs Table -->
+            <section class="card">
+                <div class="card-header-styled">
+                    <h2><span>3. Stage Inputs &amp; Allocation Table</span></h2>
+                    <button id="winch_addStage" type="button" class="btn-primary" style="padding: 0.45rem 0.9rem; font-size: 0.82rem;">+ Add Stage</button>
+                </div>
+                <div class="machine-table-wrap">
+                    <table class="machine-table">
+                        <thead>
+                            <tr>
+                                <th>Stage</th>
+                                <th>Mode</th>
+                                <th>Time (min)</th>
+                                <th>End temp (&deg;C)</th>
+                                <th style="text-align: right;">Gradient</th>
+                                <th>Reel RPM</th>
+                                <th>Torque factor</th>
+                                <th>Pump factor</th>
+                                <th>Aux factor</th>
+                                <th style="min-width: 155px;">Chemical</th>
+                                <th>Dose</th>
+                                <th>Chem EF</th>
+                                <th style="text-align: right;">Motor (kW)</th>
+                                <th style="text-align: right;">Weight (kWh)</th>
+                                <th style="text-align: right;">Allocated (kWh)</th>
+                                <th style="text-align: right;">Steam (kg)</th>
+                                <th style="text-align: right;">Carbon (kg CO₂e)</th>
+                                <th style="text-align: center;">Del</th>
+                            </tr>
+                        </thead>
+                        <tbody id="winch_stages"></tbody>
+                        <tfoot id="winch_totals"></tfoot>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Winch Batch Results & Visual Bars -->
+            <section class="card">
+                <div class="card-header-styled">
+                    <div>
+                        <h2><span>4. Batch Results</span></h2>
+                        <div id="winch_messages" role="status" class="section-desc" style="margin-bottom: 0;"></div>
+                    </div>
+                    <span class="badge-tag badge-blue">Allocation Summary</span>
+                </div>
+
+                <div id="winch_summary" class="results-kpi-grid"></div>
+
+                <div style="margin-top: 1.2rem;">
+                    <h3 style="display: flex; justify-content: space-between; align-items: baseline;">
+                        <span>Electricity Allocation by Stage</span>
+                        <span id="winch_elecBarTotal" style="font-size: 0.8rem; font-weight: 500; color: var(--text-muted);"></span>
+                    </h3>
+                    <div class="machine-bar" id="winch_bar"></div>
+                    <div class="machine-legend" id="winch_legend"></div>
+                </div>
+
+                <div style="margin-top: 1.3rem;">
+                    <h3 style="display: flex; justify-content: space-between; align-items: baseline;">
+                        <span>Carbon Allocation by Stage</span>
+                        <span id="winch_carbonBarTotal" style="font-size: 0.8rem; font-weight: 500; color: var(--text-muted);"></span>
+                    </h3>
+                    <div class="machine-bar" id="winch_carbonBar"></div>
+                    <div class="machine-legend" id="winch_carbonLegend"></div>
+                </div>
+
+                <div style="margin-top: 1.3rem;">
+                    <h3 style="display: flex; justify-content: space-between; align-items: baseline;">
+                        <span>Carbon Breakdown by Source</span>
+                        <span id="winch_sourceBarTotal" style="font-size: 0.8rem; font-weight: 500; color: var(--text-muted);"></span>
+                    </h3>
+                    <div class="machine-bar" id="winch_sourceBar"></div>
+                    <div class="machine-legend" id="winch_sourceLegend"></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="page-nav-actions">
+            <div>
+                <a href="wet-processing.html" class="btn-secondary">&larr; Back to Wet Processing</a>
+            </div>
+            <div>
+                <a href="printing.html" class="btn-primary">Proceed to Printing &rarr;</a>
+            </div>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <p>Textile Carbon &amp; Water Footprint Calculator &bull; Multi-Stage LCA Engine</p>
+        <p>Dyeing machinery apportionment models aligned with ISO 14040/44 methodology.</p>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="js/auth.js"></script>
+    <script src="js/chemicals-data.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/calculator.js"></script>
+    <script src="js/machines.js"></script>
+</body>
+</html>

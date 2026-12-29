@@ -1453,6 +1453,465 @@ main {
     background: #059669;
 }
 
+/* ==========================================================================
+   PERCENTAGE ALLOCATION PREVIEWS & STATUS BANNERS
+   ========================================================================== */
+.alloc-preview-pill {
+    margin-top: 0.45rem;
+    padding: 0.45rem 0.7rem;
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 3px solid #0284c7;
+    border-radius: var(--radius-sm);
+    font-size: 0.82rem;
+    color: #0369a1;
+    line-height: 1.4;
+}
+
+.alloc-banner {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 4px solid #0284c7;
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.2rem;
+    margin-bottom: 1.3rem;
+    box-shadow: var(--shadow-sm);
+}
+
+.alloc-banner-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.75rem 1.2rem;
+}
+
+.alloc-banner-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.alloc-banner-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #0369a1;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.alloc-banner-val {
+    font-size: 1.12rem;
+    font-weight: 800;
+    color: #083344;
+    font-variant-numeric: tabular-nums;
+}
+
+.source-subtotal-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.3rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #0f766e;
+    background: #f0fdfa;
+    border: 1px solid #99f6e4;
+    border-radius: 999px;
+    padding: 0.15rem 0.6rem;
+    width: fit-content;
+}
+
+.energy-source-block {
+    background: #f8fafc;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 0.95rem 1.1rem;
+    margin-bottom: 0.85rem;
+}
+
+.energy-source-block h4 {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #0e7490;
+    margin-bottom: 0.55rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+/* ==========================================================================
+   WET PROCESSING MACHINE BUTTON BAR & DYEING MACHINE CALCULATORS
+   ========================================================================== */
+.machine-launch-bar {
+    background: linear-gradient(135deg, #ecfeff 0%, #ffffff 100%);
+    border: 1px solid var(--border-color);
+    border-left: 4px solid #0891b2;
+    border-radius: var(--radius-md);
+    padding: 0.95rem 1.4rem;
+    margin-bottom: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    box-shadow: var(--shadow-sm);
+}
+
+.machine-launch-info h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin: 0 0 0.15rem;
+}
+
+.machine-launch-info p {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    margin: 0;
+}
+
+main.wide-main {
+    max-width: 1380px;
+}
+
+.machine-params-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 0.85rem;
+}
+
+.machine-param-card {
+    background: #f0fdfa;
+    border: 1px solid #99f6e4;
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 0.9rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: var(--transition);
+}
+
+.machine-param-card:focus-within {
+    border-color: #0891b2;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.16);
+}
+
+.machine-param-card.highlight {
+    background: #f0f9ff;
+    border-color: #7dd3fc;
+}
+
+.machine-param-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #0e7490;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.3rem;
+    display: block;
+}
+
+.machine-param-input-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 0.3rem;
+}
+
+.machine-param-input {
+    width: 100%;
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: #083344;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid #5eead4;
+    padding: 0.12rem 0;
+    outline: none;
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+}
+
+.machine-param-card.highlight .machine-param-input {
+    color: #0369a1;
+    border-bottom-color: #38bdf8;
+}
+
+.machine-param-unit {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #155e75;
+    white-space: nowrap;
+}
+
+.machine-table-wrap {
+    overflow-x: auto;
+    border-radius: var(--radius-sm);
+    border: 1px solid #bae6fd;
+    margin-top: 0.6rem;
+}
+
+.machine-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+    background: #ffffff;
+}
+
+.machine-table th {
+    background: linear-gradient(135deg, #0891b2 0%, #06b6d4 100%);
+    color: #ffffff;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.69rem;
+    letter-spacing: 0.04em;
+    padding: 0.65rem 0.45rem;
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 2px solid #0e7490;
+}
+
+.machine-table td {
+    padding: 0.48rem 0.42rem;
+    border-bottom: 1px solid #e0f2fe;
+    vertical-align: middle;
+}
+
+.machine-table tbody tr:nth-child(even) {
+    background: #f8fafc;
+}
+
+.machine-table tbody tr:hover {
+    background: #f0fdfa;
+}
+
+.machine-table tfoot td {
+    background: #e0f2fe;
+    font-weight: 800;
+    color: #083344;
+    padding: 0.7rem 0.45rem;
+    border-top: 2px solid #0891b2;
+    white-space: nowrap;
+}
+
+.m-input, .m-select {
+    padding: 0.34rem 0.42rem;
+    border: 1px solid #a5f3fc;
+    border-radius: 5px;
+    font-size: 0.8rem;
+    background: #ffffff;
+    color: var(--text-main);
+    font-family: inherit;
+    width: 100%;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.m-input:focus, .m-select:focus {
+    outline: none;
+    border-color: #0891b2;
+    box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.2);
+}
+
+.m-input:disabled {
+    background: #f1f5f9;
+    color: #94a3b8;
+    border-color: #cbd5e1;
+    cursor: not-allowed;
+}
+
+.m-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+.m-stage-pill {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #0891b2;
+    background: #cffafe;
+    border: 1px solid #a5f3fc;
+    padding: 0.18rem 0.5rem;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.btn-m-danger {
+    background: #ffe4e6;
+    color: #be123c;
+    border: 1px solid #fecdd3;
+    border-radius: 5px;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.btn-m-danger:hover {
+    background: #e11d48;
+    color: #ffffff;
+}
+
+.badge-emerald {
+    background: #dcfce7;
+    color: #059669;
+    border-color: #bbf7d0;
+}
+
+.badge-rose {
+    background: #ffe4e6;
+    color: #be123c;
+    border-color: #fecdd3;
+}
+
+.kpi-duration::before { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+.kpi-energy::before { background: linear-gradient(90deg, #059669, #34d399); }
+.kpi-steam::before { background: linear-gradient(90deg, #d97706, #fbbf24); }
+.kpi-rose::before { background: linear-gradient(90deg, #e11d48, #f87171); }
+
+.machine-chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 1.2rem;
+}
+
+@media (max-width: 900px) {
+    .machine-chart-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.machine-chart-box {
+    background: #f8fafc;
+    border: 1px solid #bae6fd;
+    border-radius: var(--radius-sm);
+    padding: 1.1rem;
+    display: flex;
+    flex-direction: column;
+}
+
+.machine-donut-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 240px;
+    aspect-ratio: 1;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.machine-bar {
+    width: 100%;
+    height: 30px;
+    background: #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    box-shadow: inset 0 2px 4px rgba(8, 51, 68, 0.08);
+    margin: 0.45rem 0 0.65rem;
+}
+
+.machine-bar div {
+    height: 100%;
+    transition: opacity 0.15s ease;
+    cursor: pointer;
+}
+
+.machine-bar div:hover {
+    opacity: 0.85;
+}
+
+.machine-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.9rem;
+    font-size: 0.78rem;
+    color: var(--text-main);
+}
+
+.machine-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.machine-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+.winch-helper-card {
+    background: linear-gradient(135deg, #f0f9ff 0%, #f0fdfa 100%);
+    border-color: #99f6e4;
+}
+
+.winch-helper-out {
+    background: #ffffff;
+    border: 1px solid #99f6e4;
+    border-radius: var(--radius-sm);
+    padding: 0.55rem 0.8rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.86rem;
+    color: var(--text-main);
+}
+
+.winch-helper-out strong {
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.winch-ok { color: #059669; }
+.winch-warn { color: #b45309; }
+.winch-err { color: #be123c; font-weight: 700; }
+
+.machine-developing-card {
+    background: linear-gradient(135deg, #f0f9ff 0%, #ecfeff 100%);
+    border: 2px dashed #22d3ee;
+    border-radius: var(--radius-lg);
+    padding: 3rem 2rem;
+    text-align: center;
+    margin-top: 0.5rem;
+}
+
+.machine-developing-card h3 {
+    color: #0e7490;
+    font-size: 1.35rem;
+    margin-bottom: 0.5rem;
+}
+
+.machine-developing-card p {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    max-width: 560px;
+    margin: 0 auto 0.8rem;
+}
+
+.machine-dev-actions {
+    display: flex;
+    justify-content: center;
+    gap: 0.7rem;
+    flex-wrap: wrap;
+    margin-top: 1.2rem;
+}
+
+.machine-msg-error {
+    color: #be123c;
+    background: #ffe4e6;
+    border: 1px solid #fecdd3;
+    padding: 0.55rem 0.8rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
 @media print {
     .site-header, .stepper-bar-container, .site-footer,
     .page-nav-actions, .btn-primary, .btn-secondary,

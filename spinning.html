@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Spinning &amp; Yarn Dyeing - Textile Footprint Calculator</title>
-    <link rel="stylesheet" href="css/styles.css?v=2.3">
+    <link rel="stylesheet" href="css/styles.css?v=2.4">
 </head>
 <body>
     <!-- Main Navigation Header -->
@@ -88,6 +88,9 @@
             <p class="page-subtitle">Configure mechanical fiber spinning, material efficiency, and package/hank yarn dyeing operations.</p>
         </div>
 
+        <!-- PRODUCTION ALLOCATION STATUS BANNER -->
+        <div class="alloc-banner" id="allocStatusBanner"></div>
+
         <!-- MASTER SEGMENT ON/OFF TOGGLE SWITCH -->
         <div class="segment-switch-card" id="segmentSwitchBanner">
             <div class="segment-switch-info">
@@ -121,23 +124,14 @@
                     <h2><span>Spinning Mill Energy Consumption</span></h2>
                     <span class="badge-tag">Fiber to Yarn</span>
                 </div>
-                <p class="section-desc">Electricity and thermal energy used to convert staple fibers into wound yarn packages.</p>
+                <p class="section-desc">Enter the percentage (%) of the Production Stage's total combined electricity/energy (Grid + Natural Gas + Other Fuel + Renewable) used in spinning.</p>
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="spinGridKwh">Grid Electricity for Spinning (kWh)</label>
-                        <input type="number" id="spinGridKwh" value="800" min="0" step="1">
-                    </div>
-                    <div class="form-group">
-                        <label for="spinGasKwh">Natural Gas / Thermal Energy (kWh)</label>
-                        <input type="number" id="spinGasKwh" value="200" min="0" step="1">
-                    </div>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="spinRenewableKwh">Renewable Electricity for Spinning (kWh)</label>
-                        <input type="number" id="spinRenewableKwh" value="0" min="0" step="1">
+                        <label for="spinElecPct">Spinning Share of Total Electricity / Energy (%)</label>
+                        <input type="number" id="spinElecPct" value="18" min="0" max="100" step="0.1">
+                        <small>Calculated against total combined Production emissions (all fuel &amp; electricity sources)</small>
+                        <div class="alloc-preview-pill" id="spinElecPreview">Calculating...</div>
                     </div>
                     <div class="form-group">
                         <label for="spinWater">Process Freshwater Used (L)</label>
@@ -198,19 +192,13 @@
                     </div>
 
 
-                    <h3>Yarn Dyeing Energy Consumption</h3>
+                    <h3>Yarn Dyeing Energy Share (%)</h3>
                     <div class="form-row">
                         <div class="form-group">
-                            <label for="yarnDyeGridKwh">Grid Electricity (kWh)</label>
-                            <input type="number" id="yarnDyeGridKwh" value="350" min="0" step="1">
-                        </div>
-                        <div class="form-group">
-                            <label for="yarnDyeGasKwh">Natural Gas / Boiler Steam (kWh)</label>
-                            <input type="number" id="yarnDyeGasKwh" value="1400" min="0" step="1">
-                        </div>
-                        <div class="form-group">
-                            <label for="yarnDyeRenewableKwh">Renewable Electricity (kWh)</label>
-                            <input type="number" id="yarnDyeRenewableKwh" value="0" min="0" step="1">
+                            <label for="yarnDyeElecPct">Yarn Dyeing Share of Total Electricity / Energy (%)</label>
+                            <input type="number" id="yarnDyeElecPct" value="8" min="0" max="100" step="0.1">
+                            <small>Percentage of total combined Production Stage electricity &amp; energy</small>
+                            <div class="alloc-preview-pill" id="yarnDyeElecPreview">Calculating...</div>
                         </div>
                     </div>
 
@@ -325,6 +313,12 @@
             saveCurrentInputs();
         }
 
+        function refreshEnergyPreviews() {
+            updateStageEnergyPreview('spinElecPct', 'spinElecPreview');
+            updateStageEnergyPreview('yarnDyeElecPct', 'yarnDyeElecPreview');
+            updateAllocationStatusBanner('allocStatusBanner');
+        }
+
         function saveCurrentInputs() {
             const sliderBtn = document.getElementById('btnSliderSpinning');
             const isSpinningOn = sliderBtn ? sliderBtn.classList.contains('active') : true;
@@ -334,25 +328,22 @@
 
             updateProjectState({
                 includeSpinning: isSpinningOn,
-                spinGridKwh: parseFloat(document.getElementById('spinGridKwh').value) || 0,
-                spinGasKwh: parseFloat(document.getElementById('spinGasKwh').value) || 0,
-                spinRenewableKwh: parseFloat(document.getElementById('spinRenewableKwh').value) || 0,
-                spinWater: parseFloat(document.getElementById('spinWater').value) || 0,
-                spinWastePercent: parseFloat(document.getElementById('spinWastePercent').value) || 0,
+                spinElecPct: parseNumField(document.getElementById('spinElecPct').value, 0),
+                spinWater: parseNumField(document.getElementById('spinWater').value, 0),
+                spinWastePercent: parseNumField(document.getElementById('spinWastePercent').value, 0),
 
                 chkYarnDyeing: document.getElementById('chkYarnDyeing') ? document.getElementById('chkYarnDyeing').checked : false,
                 yarnDyeMethod: document.getElementById('yarnDyeMethod') ? document.getElementById('yarnDyeMethod').value : 'package',
                 yarnDyeClass: document.getElementById('yarnDyeClass') ? document.getElementById('yarnDyeClass').value : 'reactive',
                 yarnDyeLiquorRatio: ydRatioEl ? (parseFloat(ydRatioEl.value) || 8) : 8,
                 yarnDyeNumWashes: ydWashesEl ? (parseFloat(ydWashesEl.value) || 3) : 3,
-                yarnDyeGridKwh: parseFloat(document.getElementById('yarnDyeGridKwh').value) || 0,
-                yarnDyeGasKwh: parseFloat(document.getElementById('yarnDyeGasKwh').value) || 0,
-                yarnDyeRenewableKwh: parseFloat(document.getElementById('yarnDyeRenewableKwh').value) || 0,
-                yarnDyeWaterFresh: parseFloat(document.getElementById('yarnDyeWaterFresh').value) || 0,
-                yarnDyeWaterRecycled: parseFloat(document.getElementById('yarnDyeWaterRecycled').value) || 0
+                yarnDyeElecPct: parseNumField(document.getElementById('yarnDyeElecPct').value, 0),
+                yarnDyeWaterFresh: parseNumField(document.getElementById('yarnDyeWaterFresh').value, 0),
+                yarnDyeWaterRecycled: parseNumField(document.getElementById('yarnDyeWaterRecycled').value, 0)
             });
 
             syncChemRowData('yarnDyeChem');
+            refreshEnergyPreviews();
         }
 
         function populateForm() {
@@ -361,9 +352,7 @@
             const isSpinningOn = state.includeSpinning !== false;
             updateSegmentUI(isSpinningOn);
 
-            if (document.getElementById('spinGridKwh')) document.getElementById('spinGridKwh').value = state.spinGridKwh !== undefined ? state.spinGridKwh : 800;
-            if (document.getElementById('spinGasKwh')) document.getElementById('spinGasKwh').value = state.spinGasKwh !== undefined ? state.spinGasKwh : 200;
-            if (document.getElementById('spinRenewableKwh')) document.getElementById('spinRenewableKwh').value = state.spinRenewableKwh !== undefined ? state.spinRenewableKwh : 0;
+            if (document.getElementById('spinElecPct')) document.getElementById('spinElecPct').value = state.spinElecPct !== undefined ? state.spinElecPct : 18;
             if (document.getElementById('spinWater')) document.getElementById('spinWater').value = state.spinWater !== undefined ? state.spinWater : 500;
             if (document.getElementById('spinWastePercent')) document.getElementById('spinWastePercent').value = state.spinWastePercent !== undefined ? state.spinWastePercent : 5;
 
@@ -375,9 +364,7 @@
             if (document.getElementById('yarnDyeClass')) document.getElementById('yarnDyeClass').value = state.yarnDyeClass || 'reactive';
             if (document.getElementById('yarnDyeLiquorRatio')) document.getElementById('yarnDyeLiquorRatio').value = state.yarnDyeLiquorRatio || 8;
             if (document.getElementById('yarnDyeNumWashes')) document.getElementById('yarnDyeNumWashes').value = state.yarnDyeNumWashes !== undefined ? state.yarnDyeNumWashes : 3;
-            if (document.getElementById('yarnDyeGridKwh')) document.getElementById('yarnDyeGridKwh').value = state.yarnDyeGridKwh !== undefined ? state.yarnDyeGridKwh : 350;
-            if (document.getElementById('yarnDyeGasKwh')) document.getElementById('yarnDyeGasKwh').value = state.yarnDyeGasKwh !== undefined ? state.yarnDyeGasKwh : 1400;
-            if (document.getElementById('yarnDyeRenewableKwh')) document.getElementById('yarnDyeRenewableKwh').value = state.yarnDyeRenewableKwh || 0;
+            if (document.getElementById('yarnDyeElecPct')) document.getElementById('yarnDyeElecPct').value = state.yarnDyeElecPct !== undefined ? state.yarnDyeElecPct : 8;
             if (document.getElementById('yarnDyeWaterFresh')) document.getElementById('yarnDyeWaterFresh').value = state.yarnDyeWaterFresh !== undefined ? state.yarnDyeWaterFresh : 25000;
             if (document.getElementById('yarnDyeWaterRecycled')) document.getElementById('yarnDyeWaterRecycled').value = state.yarnDyeWaterRecycled || 0;
 
@@ -393,6 +380,8 @@
                     addChemRowToContainer('yarnDyeChemContainer', 'yarnDyeChem', c);
                 });
             }
+
+            refreshEnergyPreviews();
         }
 
         document.addEventListener('DOMContentLoaded', () => {

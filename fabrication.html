@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fabrication - Textile Footprint Calculator</title>
-    <link rel="stylesheet" href="css/styles.css?v=2.3">
+    <link rel="stylesheet" href="css/styles.css?v=2.4">
 </head>
 <body>
     <!-- Main Navigation Header -->
@@ -88,6 +88,9 @@
             <p class="page-subtitle">Configure fabric formation technology and warp sizing chemicals (Weaving requires sizing; Knitting does not).</p>
         </div>
 
+        <!-- PRODUCTION ALLOCATION STATUS BANNER -->
+        <div class="alloc-banner" id="allocStatusBanner"></div>
+
         <!-- MASTER SEGMENT ON/OFF TOGGLE SWITCH -->
         <div class="segment-switch-card" id="segmentSwitchBanner">
             <div class="segment-switch-info">
@@ -132,30 +135,17 @@
                     </div>
                 </div>
 
-                <h3>Machine Operation Energy &amp; Water</h3>
+                <h3>Machine Operation Energy Share (%) &amp; Water</h3>
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="weaveGridKwh">Grid Electricity (kWh)</label>
-                        <input type="number" id="weaveGridKwh" value="600" min="0" step="1">
-                       
-                    </div>
-                    <div class="form-group">
-                        <label for="weaveGasKwh">Natural Gas </label>
-                        <input type="number" id="weaveGasKwh" value="100" min="0" step="1">
-                        
-                    </div>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="weaveRenewableKwh">Renewable Electricity (kWh)</label>
-                        <input type="number" id="weaveRenewableKwh" value="0" min="0" step="1">
-                        
+                        <label for="weaveElecPct">Fabrication Share of Total Electricity / Energy (%)</label>
+                        <input type="number" id="weaveElecPct" value="16" min="0" max="100" step="0.1">
+                        <small>Percentage of total combined Production Stage electricity &amp; energy</small>
+                        <div class="alloc-preview-pill" id="weaveElecPreview">Calculating...</div>
                     </div>
                     <div class="form-group">
                         <label for="weaveWater">Process Water Used (L)</label>
                         <input type="number" id="weaveWater" value="200" min="0" step="1">
-                        
                     </div>
                 </div>
             </section>
@@ -291,6 +281,11 @@
             });
         }
 
+        function refreshEnergyPreviews() {
+            updateStageEnergyPreview('weaveElecPct', 'weaveElecPreview');
+            updateAllocationStatusBanner('allocStatusBanner');
+        }
+
         function saveCurrentInputs() {
             const sliderBtn = document.getElementById('btnSliderFabrication');
             const isFabOn = sliderBtn ? sliderBtn.classList.contains('active') : true;
@@ -298,12 +293,11 @@
             updateProjectState({
                 includeFabrication: isFabOn,
                 weaveType: document.getElementById('weaveType').value,
-                weaveGridKwh: parseFloat(document.getElementById('weaveGridKwh').value) || 0,
-                weaveGasKwh: parseFloat(document.getElementById('weaveGasKwh').value) || 0,
-                weaveRenewableKwh: parseFloat(document.getElementById('weaveRenewableKwh').value) || 0,
-                weaveWater: parseFloat(document.getElementById('weaveWater').value) || 0
+                weaveElecPct: parseNumField(document.getElementById('weaveElecPct').value, 0),
+                weaveWater: parseNumField(document.getElementById('weaveWater').value, 0)
             });
             syncChemRowData('weaving');
+            refreshEnergyPreviews();
         }
 
         function populateForm() {
@@ -313,9 +307,7 @@
             updateSegmentUI(isFabOn);
 
             document.getElementById('weaveType').value = state.weaveType || 'weaving';
-            if (document.getElementById('weaveGridKwh')) document.getElementById('weaveGridKwh').value = state.weaveGridKwh !== undefined ? state.weaveGridKwh : 600;
-            if (document.getElementById('weaveGasKwh')) document.getElementById('weaveGasKwh').value = state.weaveGasKwh !== undefined ? state.weaveGasKwh : 100;
-            if (document.getElementById('weaveRenewableKwh')) document.getElementById('weaveRenewableKwh').value = state.weaveRenewableKwh !== undefined ? state.weaveRenewableKwh : 0;
+            if (document.getElementById('weaveElecPct')) document.getElementById('weaveElecPct').value = state.weaveElecPct !== undefined ? state.weaveElecPct : 16;
             if (document.getElementById('weaveWater')) document.getElementById('weaveWater').value = state.weaveWater !== undefined ? state.weaveWater : 200;
 
             // Populate weaving chemical rows
@@ -332,6 +324,7 @@
             }
 
             handleFormationMethodChange();
+            refreshEnergyPreviews();
         }
 
         document.addEventListener('DOMContentLoaded', () => {

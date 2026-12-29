@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Garment Manufacturing - Textile Footprint Calculator</title>
-    <link rel="stylesheet" href="css/styles.css?v=2.3">
+    <link rel="stylesheet" href="css/styles.css?v=2.4">
 </head>
 <body>
     <!-- Main Navigation Header -->
@@ -88,6 +88,9 @@
             <p class="page-subtitle">Transform finished fabric into clothing: cutting, sewing assembly, and industrial garment washing chemistry.</p>
         </div>
 
+        <!-- PRODUCTION ALLOCATION STATUS BANNER -->
+        <div class="alloc-banner" id="allocStatusBanner"></div>
+
         <!-- MASTER SEGMENT ON/OFF TOGGLE SWITCH -->
         <div class="segment-switch-card" id="segmentSwitchBanner">
             <div class="segment-switch-info">
@@ -125,9 +128,10 @@
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="garmentCuttingSewingGridKwh">Grid Electricity for Cutting &amp; Sewing (kWh)</label>
-                        <input type="number" id="garmentCuttingSewingGridKwh" value="450" min="0" step="1">
+                        <label for="garmentCutSewElecPct">Cutting &amp; Sewing Share of Total Electricity / Energy (%)</label>
+                        <input type="number" id="garmentCutSewElecPct" value="8" min="0" max="100" step="0.1">
                         <small>Sewing machine drives, fabric spreading, cutting knives, fusing presses</small>
+                        <div class="alloc-preview-pill" id="garmentCutSewPreview">Calculating...</div>
                     </div>
                     <div class="form-group">
                         <label for="garmentCuttingLossPercent">Cutting Scrap &amp; Waste Rate (%)</label>
@@ -147,22 +151,14 @@
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="garmentWashGridKwh">Grid Electricity for Washing &amp; Extracting (kWh)</label>
-                        <input type="number" id="garmentWashGridKwh" value="250" min="0" step="1">
-                        <small>Front-loading industrial washers, hydro-extractors, air compressors</small>
-                    </div>
-                    <div class="form-group">
-                        <label for="garmentWashGasKwh">Natural Gas / Boiler Steam for Washing &amp; Drying (kWh)</label>
-                        <input type="number" id="garmentWashGasKwh" value="1200" min="0" step="1">
-                        <small>Bath heating steam and high-capacity gas-fired tumbler dryers</small>
+                        <label for="garmentWashElecPct">Washing &amp; Drying Share of Total Electricity / Energy (%)</label>
+                        <input type="number" id="garmentWashElecPct" value="6" min="0" max="100" step="0.1">
+                        <small>Front-loading industrial washers, hydro-extractors, air compressors, tumbler dryers</small>
+                        <div class="alloc-preview-pill" id="garmentWashPreview">Calculating...</div>
                     </div>
                 </div>
 
                 <div class="form-row">
-                    <div class="form-group">
-                        <label for="garmentWashRenewableKwh">Renewable Electricity (kWh)</label>
-                        <input type="number" id="garmentWashRenewableKwh" value="0" min="0" step="1">
-                    </div>
                     <div class="form-group">
                         <label for="garmentWashWaterFresh">Freshwater Consumption (L)</label>
                         <input type="number" id="garmentWashWaterFresh" value="25000" min="0" step="1">
@@ -279,6 +275,12 @@
             });
         }
 
+        function refreshEnergyPreviews() {
+            updateStageEnergyPreview('garmentCutSewElecPct', 'garmentCutSewPreview');
+            updateStageEnergyPreview('garmentWashElecPct', 'garmentWashPreview');
+            updateAllocationStatusBanner('allocStatusBanner');
+        }
+
         function saveCurrentInputs() {
             const sliderBtn = document.getElementById('btnSliderGarments');
             const isGarmentOn = sliderBtn ? sliderBtn.classList.contains('active') : true;
@@ -286,17 +288,16 @@
             updateProjectState({
                 includeGarments: isGarmentOn,
                 chkGarments: isGarmentOn,
-                garmentCuttingSewingGridKwh: parseFloat(document.getElementById('garmentCuttingSewingGridKwh').value) || 0,
-                garmentCuttingLossPercent: parseFloat(document.getElementById('garmentCuttingLossPercent').value) || 0,
+                garmentCutSewElecPct: parseNumField(document.getElementById('garmentCutSewElecPct').value, 0),
+                garmentCuttingLossPercent: parseNumField(document.getElementById('garmentCuttingLossPercent').value, 0),
 
                 // Garment Washing
-                garmentWashGridKwh: parseFloat(document.getElementById('garmentWashGridKwh').value) || 0,
-                garmentWashGasKwh: parseFloat(document.getElementById('garmentWashGasKwh').value) || 0,
-                garmentWashRenewableKwh: parseFloat(document.getElementById('garmentWashRenewableKwh').value) || 0,
-                garmentWashWaterFresh: parseFloat(document.getElementById('garmentWashWaterFresh').value) || 0,
-                garmentWashWaterRecycled: parseFloat(document.getElementById('garmentWashWaterRecycled').value) || 0
+                garmentWashElecPct: parseNumField(document.getElementById('garmentWashElecPct').value, 0),
+                garmentWashWaterFresh: parseNumField(document.getElementById('garmentWashWaterFresh').value, 0),
+                garmentWashWaterRecycled: parseNumField(document.getElementById('garmentWashWaterRecycled').value, 0)
             });
             syncChemRowData('garmentChem');
+            refreshEnergyPreviews();
         }
 
         function populateForm() {
@@ -305,13 +306,11 @@
             const isGarmentsOn = state.includeGarments !== false;
             updateSegmentUI(isGarmentsOn);
 
-            document.getElementById('garmentCuttingSewingGridKwh').value = state.garmentCuttingSewingGridKwh !== undefined ? state.garmentCuttingSewingGridKwh : 450;
+            document.getElementById('garmentCutSewElecPct').value = state.garmentCutSewElecPct !== undefined ? state.garmentCutSewElecPct : 8;
             document.getElementById('garmentCuttingLossPercent').value = state.garmentCuttingLossPercent !== undefined ? state.garmentCuttingLossPercent : 12;
 
             // Populate Garment Washing
-            document.getElementById('garmentWashGridKwh').value = state.garmentWashGridKwh !== undefined ? state.garmentWashGridKwh : 250;
-            document.getElementById('garmentWashGasKwh').value = state.garmentWashGasKwh !== undefined ? state.garmentWashGasKwh : 1200;
-            document.getElementById('garmentWashRenewableKwh').value = state.garmentWashRenewableKwh !== undefined ? state.garmentWashRenewableKwh : 0;
+            document.getElementById('garmentWashElecPct').value = state.garmentWashElecPct !== undefined ? state.garmentWashElecPct : 6;
             document.getElementById('garmentWashWaterFresh').value = state.garmentWashWaterFresh !== undefined ? state.garmentWashWaterFresh : 25000;
             document.getElementById('garmentWashWaterRecycled').value = state.garmentWashWaterRecycled !== undefined ? state.garmentWashWaterRecycled : 0;
 
@@ -325,6 +324,8 @@
             gChems.forEach(c => {
                 addChemRowToContainer('garmentChemContainer', 'garmentChem', c);
             });
+
+            refreshEnergyPreviews();
         }
 
         document.addEventListener('DOMContentLoaded', () => {

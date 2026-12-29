@@ -1,6 +1,7 @@
 // ==========================================================================
 // TEXTILE FOOTPRINT CALCULATION ENGINE
-// Executes the complete lifecycle assessment (excluding Raw Materials)
+// Executes the complete lifecycle assessment using Percentage-Based
+// Electricity & Energy Allocation from the Production Stage Baseline
 // ==========================================================================
 
 const RESULTS_STORAGE_KEY = 'textile_footprint_last_results';
@@ -10,76 +11,50 @@ const RESULTS_STORAGE_KEY = 'textile_footprint_last_results';
  */
 function calculateProjectFootprint(customState = null) {
     const s = customState || getProjectState();
-    const prodWeight = parseFloat(s.productionWeight) || 1;
+    const prodWeight = parseNumField(s.productionWeight, 1) || 1;
 
     // ============ PRODUCTION STAGE FACILITY BASELINE & ALLOCATION ============
-    // Baseline electricity and fuel from Production Stage
-    const gridElectricity = parseFloat(s.gridElectricity) || 0;
-    const gridEF = parseFloat(s.gridEF) !== undefined ? parseFloat(s.gridEF) : 0.85;
+    // Total Electricity = National Grid + Natural Gas + Other Fuel + Renewable
+    // Total Emissions (Total EF) = (Grid * GridEF) + (NatGas * NatGasEF) + (Other * OtherEF) + (Renew * RenewEF)
+    const baseline = getProductionEnergyBaseline(s);
+    const {
+        gridElectricity,
+        gridEF,
+        gridEmissions,
+        natGasKwh,
+        natGasEF,
+        natGasEmissions,
+        otherFuelKwh,
+        otherFuelEF,
+        otherFuelEmissions,
+        renewableKwh,
+        renewableEF,
+        renewableEmissions,
+        totalProdElectricity,
+        totalProdEmissions,
+        stageAllocatedEF
+    } = baseline;
 
-    // Central Boiler & Process Steam Configuration
-    // The boiler can operate on Natural Gas, Grid Electricity, or Other Fuel
     const boilerFuelType = s.boilerFuelType || 'natural_gas';
-    let boilerEF = 0.184;
-    if (s.boilerEF !== undefined && s.boilerEF !== null && s.boilerEF !== '') {
-        boilerEF = parseFloat(s.boilerEF);
-    } else if (boilerFuelType === 'electricity') {
-        boilerEF = gridEF;
-    } else if (boilerFuelType === 'other_fuel') {
-        boilerEF = parseFloat(s.otherFuelEF) || 0.32;
-    } else {
-        boilerEF = parseFloat(s.natGasEF) || 0.184;
+    const boilerEF = parseNumField(s.boilerEF, natGasEF);
+
+    // Helper: compute stage electricity kWh and carbon emissions from % share
+    function calcFromPct(pct) {
+        return getStageEnergyFromPct(pct, baseline);
     }
-
-    // Thermal & Process Steam emission factor applied to all manufacturing stages
-    const gasEF = boilerEF;
-    const natGasKwh = parseFloat(s.natGasKwh) || 0;
-
-    const otherFuelKwh = parseFloat(s.otherFuelKwh) || 0;
-    const otherFuelEF = parseFloat(s.otherFuelEF) !== undefined ? parseFloat(s.otherFuelEF) : 0.32;
-
-    const renewableKwh = parseFloat(s.renewableKwh) || 0;
-    const renewEF = parseFloat(s.renewableEF) !== undefined ? parseFloat(s.renewableEF) : 0.0;
-
-    // Production Stage Formula from user handwritten notes:
-    // Total electricity = national grid + natural gas + other fuel + renewable energy
-    const totalProdElectricity = gridElectricity + natGasKwh + otherFuelKwh + renewableKwh;
-
-    // Total emission factor (total emissions in kg CO2e) =
-    // (national grid electricity * EF) + (natural gas electricity * EF) + (other fuel * EF) + (renewable energy * EF)
-    const totalProdEF = (gridElectricity * gridEF) + 
-                        (natGasKwh * gasEF) + 
-                        (otherFuelKwh * otherFuelEF) + 
-                        (renewableKwh * renewEF);
-
-    // Per stage electricity emission formula:
-    // Per stage EF = Total EF * (Per stage electricity / Total electricity)
-    function calcStageElectricityCarbon(stageKwh) {
-        const kwh = parseFloat(stageKwh) || 0;
-        if (kwh <= 0) return 0;
-        if (totalProdElectricity > 0) {
-            return totalProdEF * (kwh / totalProdElectricity);
-        }
-        return kwh * gridEF;
-    }
-
-    const stageAllocatedEF = totalProdElectricity > 0 ? (totalProdEF / totalProdElectricity) : gridEF;
 
     const stages = [];
 
-    // NOTE: RAW MATERIAL STAGE IS REMOVED PER REQUIREMENT!
-
     // --- 1. Spinning (Mechanical Fiber to Yarn) ---
     const isSpinningOn = s.includeSpinning !== false;
-    let spinCarbon = 0, spinWater = 0;
-    let spinGrid = 0, spinGas = 0, spinRenew = 0;
+    let spinCarbon = 0, spinWater = 0, spinPct = 0, spinKwh = 0;
 
     if (isSpinningOn) {
-        spinGrid = parseFloat(s.spinGridKwh) || 0;
-        spinGas = parseFloat(s.spinGasKwh) || 0;
-        spinRenew = parseFloat(s.spinRenewableKwh) || 0;
-        spinCarbon = calcStageElectricityCarbon(spinGrid) + (spinGas * gasEF) + (spinRenew * renewEF);
-        spinWater = parseFloat(s.spinWater) || 0;
+        const em = calcFromPct(s.spinElecPct);
+        spinPct = em.pct;
+        spinKwh = em.kwh;
+        spinCarbon = em.carbon;
+        spinWater = parseNumField(s.spinWater, 0);
     }
 
     stages.push({
@@ -90,30 +65,29 @@ function calculateProjectFootprint(customState = null) {
         freshWater: spinWater,
         rainWater: 0,
         recycledWater: 0,
-        gridKwh: spinGrid,
-        gasKwh: spinGas,
-        renewKwh: spinRenew,
-        details: isSpinningOn ? `${spinGrid} kWh Grid (Allocated EF: ${stageAllocatedEF.toFixed(3)}), ${spinGas} kWh Gas` : 'Switched OFF (Excluded)'
+        elecPct: spinPct,
+        allocatedKwh: spinKwh,
+        details: isSpinningOn ? `${spinPct.toFixed(1)}% of Total Energy (${spinKwh.toFixed(0)} kWh)` : 'Switched OFF (Excluded)'
     });
 
     // --- 1b. Yarn Dyeing (Optional Stage below Spinning) ---
     const isYarnDyeOn = isSpinningOn && !!s.chkYarnDyeing;
     let yarnDyeCarbon = 0, yarnDyeWater = 0, yarnDyeFresh = 0, yarnDyeRecycled = 0;
-    let yarnDyeGrid = 0, yarnDyeGas = 0, yarnDyeRenew = 0, yarnDyeChemCarbon = 0;
+    let yarnDyePct = 0, yarnDyeKwh = 0, yarnDyeChemCarbon = 0;
 
     if (isYarnDyeOn) {
-        yarnDyeGrid = parseFloat(s.yarnDyeGridKwh) || 0;
-        yarnDyeGas = parseFloat(s.yarnDyeGasKwh) || 0;
-        yarnDyeRenew = parseFloat(s.yarnDyeRenewableKwh) || 0;
-        yarnDyeFresh = parseFloat(s.yarnDyeWaterFresh) || 0;
-        yarnDyeRecycled = parseFloat(s.yarnDyeWaterRecycled) || 0;
+        const em = calcFromPct(s.yarnDyeElecPct);
+        yarnDyePct = em.pct;
+        yarnDyeKwh = em.kwh;
+        yarnDyeFresh = parseNumField(s.yarnDyeWaterFresh, 0);
+        yarnDyeRecycled = parseNumField(s.yarnDyeWaterRecycled, 0);
         yarnDyeWater = yarnDyeFresh + yarnDyeRecycled;
 
         (s.yarnDyeChems || []).forEach(c => {
-            yarnDyeChemCarbon += (parseFloat(c.qty) || 0) * (parseFloat(c.ef) || 0);
+            yarnDyeChemCarbon += parseNumField(c.qty, 0) * parseNumField(c.ef, 0);
         });
 
-        yarnDyeCarbon = calcStageElectricityCarbon(yarnDyeGrid) + (yarnDyeGas * gasEF) + (yarnDyeRenew * renewEF) + yarnDyeChemCarbon;
+        yarnDyeCarbon = em.carbon + yarnDyeChemCarbon;
     }
 
     stages.push({
@@ -124,36 +98,35 @@ function calculateProjectFootprint(customState = null) {
         freshWater: yarnDyeFresh,
         rainWater: 0,
         recycledWater: yarnDyeRecycled,
-        gridKwh: yarnDyeGrid,
-        gasKwh: yarnDyeGas,
-        renewKwh: yarnDyeRenew,
-        details: isYarnDyeOn ? `${(s.yarnDyeChems || []).length} yarn chemicals, L:R ${s.yarnDyeLiquorRatio || 8}:1` : (isSpinningOn ? 'Switched OFF / Not Applied' : 'Spinning stage switched OFF')
+        elecPct: yarnDyePct,
+        allocatedKwh: yarnDyeKwh,
+        details: isYarnDyeOn ? `${yarnDyePct.toFixed(1)}% Energy (${yarnDyeKwh.toFixed(0)} kWh), ${(s.yarnDyeChems || []).length} chemical(s)` : (isSpinningOn ? 'Switched OFF / Not Applied' : 'Spinning stage switched OFF')
     });
 
     // --- 2. Fabric Formation (Weaving / Knitting) ---
     const isFabOn = s.includeFabrication !== false;
     const isWeaving = (s.weaveType || 'weaving') === 'weaving';
     let weaveCarbon = 0, weaveWater = 0;
-    let weaveGrid = 0, weaveGas = 0, weaveRenew = 0, weaveChemCarbon = 0;
-    let weaveChemSummary = 'Switched OFF (Excluded)';
+    let weavePct = 0, weaveKwh = 0, weaveChemCarbon = 0;
+    let weaveSummary = 'Switched OFF (Excluded)';
 
     if (isFabOn) {
-        weaveGrid = parseFloat(s.weaveGridKwh) || 0;
-        weaveGas = parseFloat(s.weaveGasKwh) || 0;
-        weaveRenew = parseFloat(s.weaveRenewableKwh) || 0;
-        weaveWater = parseFloat(s.weaveWater) || 0;
+        const em = calcFromPct(s.weaveElecPct);
+        weavePct = em.pct;
+        weaveKwh = em.kwh;
+        weaveWater = parseNumField(s.weaveWater, 0);
 
         if (isWeaving) {
             const weaveChems = s.weaveChems || [];
             weaveChems.forEach(c => {
-                weaveChemCarbon += (parseFloat(c.qty) || 0) * (parseFloat(c.ef) || 0);
+                weaveChemCarbon += parseNumField(c.qty, 0) * parseNumField(c.ef, 0);
             });
-            weaveChemSummary = `Weaving (${weaveChems.length} sizing chemical(s))`;
+            weaveSummary = `${weavePct.toFixed(1)}% Energy (${weaveKwh.toFixed(0)} kWh), ${weaveChems.length} sizing chemical(s)`;
         } else {
-            weaveChemSummary = 'Knitting (No sizing chemicals used)';
+            weaveSummary = `${weavePct.toFixed(1)}% Energy (${weaveKwh.toFixed(0)} kWh), Knitting (No sizing chemicals)`;
         }
 
-        weaveCarbon = calcStageElectricityCarbon(weaveGrid) + (weaveGas * gasEF) + (weaveRenew * renewEF) + weaveChemCarbon;
+        weaveCarbon = em.carbon + weaveChemCarbon;
     }
 
     stages.push({
@@ -164,37 +137,35 @@ function calculateProjectFootprint(customState = null) {
         freshWater: weaveWater,
         rainWater: 0,
         recycledWater: 0,
-        gridKwh: weaveGrid,
-        gasKwh: weaveGas,
-        renewKwh: weaveRenew,
-        details: weaveChemSummary
+        elecPct: weavePct,
+        allocatedKwh: weaveKwh,
+        details: weaveSummary
     });
 
-    // --- 3. Pre-treatment & Dyeing (Unified Energy & Water: Calculated Only Once) ---
-    // Electricity required & water consumption are taken only once for both Pre-treatment and Dyeing.
+    // --- 3. Pre-treatment & Dyeing (Unified Energy % & Water: Calculated Only Once) ---
     const isWetProcessOn = s.includeWetProcessing !== false;
     let preDyeCarbon = 0, preDyeWater = 0, preDyeFresh = 0, preDyeRain = 0, preDyeRecycled = 0;
-    let preDyeGrid = 0, preDyeGas = 0, preDyeRenew = 0;
+    let preDyePct = 0, preDyeKwh = 0;
 
     if (isWetProcessOn) {
-        preDyeGrid = parseFloat(s.dyeGridKwh) || 0;
-        preDyeGas = parseFloat(s.dyeGasKwh) || 0;
-        preDyeRenew = parseFloat(s.dyeRenewableKwh) || 0;
+        const em = calcFromPct(s.dyeElecPct);
+        preDyePct = em.pct;
+        preDyeKwh = em.kwh;
 
         let preChemCarbon = 0;
         (s.preChems || []).forEach(c => {
-            preChemCarbon += (parseFloat(c.qty) || 0) * (parseFloat(c.ef) || 0);
+            preChemCarbon += parseNumField(c.qty, 0) * parseNumField(c.ef, 0);
         });
 
         let dyeChemCarbon = 0;
         (s.dyeChems || []).forEach(c => {
-            dyeChemCarbon += (parseFloat(c.qty) || 0) * (parseFloat(c.ef) || 0);
+            dyeChemCarbon += parseNumField(c.qty, 0) * parseNumField(c.ef, 0);
         });
 
-        preDyeCarbon = calcStageElectricityCarbon(preDyeGrid) + (preDyeGas * gasEF) + (preDyeRenew * renewEF) + preChemCarbon + dyeChemCarbon;
-        preDyeFresh = parseFloat(s.dyeWaterFresh) || 0;
-        preDyeRain = parseFloat(s.dyeWaterRain) || 0;
-        preDyeRecycled = parseFloat(s.dyeWaterRecycled) || 0;
+        preDyeCarbon = em.carbon + preChemCarbon + dyeChemCarbon;
+        preDyeFresh = parseNumField(s.dyeWaterFresh, 0);
+        preDyeRain = parseNumField(s.dyeWaterRain, 0);
+        preDyeRecycled = parseNumField(s.dyeWaterRecycled, 0);
         preDyeWater = preDyeFresh + preDyeRain + preDyeRecycled;
     }
 
@@ -206,30 +177,29 @@ function calculateProjectFootprint(customState = null) {
         freshWater: preDyeFresh,
         rainWater: preDyeRain,
         recycledWater: preDyeRecycled,
-        gridKwh: preDyeGrid,
-        gasKwh: preDyeGas,
-        renewKwh: preDyeRenew,
-        details: isWetProcessOn ? `${(s.preChems || []).length} prep chemicals, ${(s.dyeChems || []).length} dyes/salts, L:R ${s.dyeLiquorRatio || 8}:1` : 'Wet Processing switched OFF'
+        elecPct: preDyePct,
+        allocatedKwh: preDyeKwh,
+        details: isWetProcessOn ? `${preDyePct.toFixed(1)}% Energy (${preDyeKwh.toFixed(0)} kWh), ${(s.preChems || []).length} prep + ${(s.dyeChems || []).length} dye chem(s)` : 'Wet Processing switched OFF'
     });
 
-    // --- 4. Chemical & Mechanical Finishing (Energy & Water Retained As It Is) ---
+    // --- 4. Chemical & Mechanical Finishing ---
     let finCarbon = 0, finWater = 0, finFresh = 0, finRain = 0, finRecycled = 0;
-    let finGrid = 0, finGas = 0, finRenew = 0;
+    let finPct = 0, finKwh = 0;
 
     if (isWetProcessOn) {
-        finGrid = parseFloat(s.finGridKwh) || 0;
-        finGas = parseFloat(s.finGasKwh) || 0;
-        finRenew = parseFloat(s.finRenewableKwh) || 0;
+        const em = calcFromPct(s.finElecPct);
+        finPct = em.pct;
+        finKwh = em.kwh;
 
         let finChemCarbon = 0;
         (s.finChems || []).forEach(c => {
-            finChemCarbon += (parseFloat(c.qty) || 0) * (parseFloat(c.ef) || 0);
+            finChemCarbon += parseNumField(c.qty, 0) * parseNumField(c.ef, 0);
         });
 
-        finCarbon = calcStageElectricityCarbon(finGrid) + (finGas * gasEF) + (finRenew * renewEF) + finChemCarbon;
-        finFresh = parseFloat(s.finWaterFresh) || 0;
-        finRain = parseFloat(s.finWaterRain) || 0;
-        finRecycled = parseFloat(s.finWaterRecycled) || 0;
+        finCarbon = em.carbon + finChemCarbon;
+        finFresh = parseNumField(s.finWaterFresh, 0);
+        finRain = parseNumField(s.finWaterRain, 0);
+        finRecycled = parseNumField(s.finWaterRecycled, 0);
         finWater = finFresh + finRain + finRecycled;
     }
 
@@ -241,30 +211,29 @@ function calculateProjectFootprint(customState = null) {
         freshWater: finFresh,
         rainWater: finRain,
         recycledWater: finRecycled,
-        gridKwh: finGrid,
-        gasKwh: finGas,
-        renewKwh: finRenew,
-        details: isWetProcessOn ? `${(s.finChems || []).length} finishes applied` : 'Wet Processing switched OFF'
+        elecPct: finPct,
+        allocatedKwh: finKwh,
+        details: isWetProcessOn ? `${finPct.toFixed(1)}% Energy (${finKwh.toFixed(0)} kWh), ${(s.finChems || []).length} finish(es) applied` : 'Wet Processing switched OFF'
     });
 
-    // --- 5. Printing (Dedicated Segment: Fabric & Garment Printing) ---
+    // --- 5. Printing ---
     const isPrintingOn = s.includePrinting !== false && s.chkPrinting !== false;
     let printCarbon = 0, printWater = 0, printFresh = 0, printRecycled = 0;
-    let printGrid = 0, printGas = 0, printRenew = 0;
+    let printPct = 0, printKwh = 0;
 
     if (isPrintingOn) {
-        printGrid = parseFloat(s.printGridKwh) || 0;
-        printGas = parseFloat(s.printGasKwh) || 0;
-        printRenew = parseFloat(s.printRenewableKwh) || 0;
+        const em = calcFromPct(s.printElecPct);
+        printPct = em.pct;
+        printKwh = em.kwh;
 
         let printChemCarbon = 0;
         (s.printChems || []).forEach(c => {
-            printChemCarbon += (parseFloat(c.qty) || 0) * (parseFloat(c.ef) || 0);
+            printChemCarbon += parseNumField(c.qty, 0) * parseNumField(c.ef, 0);
         });
 
-        printCarbon = calcStageElectricityCarbon(printGrid) + (printGas * gasEF) + (printRenew * renewEF) + printChemCarbon;
-        printFresh = parseFloat(s.printWaterFresh) || 0;
-        printRecycled = parseFloat(s.printWaterRecycled) || 0;
+        printCarbon = em.carbon + printChemCarbon;
+        printFresh = parseNumField(s.printWaterFresh, 0);
+        printRecycled = parseNumField(s.printWaterRecycled, 0);
         printWater = printFresh + printRecycled;
     }
 
@@ -276,35 +245,30 @@ function calculateProjectFootprint(customState = null) {
         freshWater: printFresh,
         rainWater: 0,
         recycledWater: printRecycled,
-        gridKwh: printGrid,
-        gasKwh: printGas,
-        renewKwh: printRenew,
-        details: isPrintingOn ? `${(s.printChems || []).length} inks, pastes & binders` : 'Switched OFF (Excluded)'
+        elecPct: printPct,
+        allocatedKwh: printKwh,
+        details: isPrintingOn ? `${printPct.toFixed(1)}% Energy (${printKwh.toFixed(0)} kWh), ${(s.printChems || []).length} ink(s)/binder(s)` : 'Switched OFF (Excluded)'
     });
 
-    // --- 6. Garments (Fabric to Clothing & Apparel Washing) ---
+    // --- 6. Garments (Cutting, Sewing & Apparel Washing) ---
     const isGarmentsOn = s.includeGarments !== false && s.chkGarments !== false;
     let garmentCarbon = 0, garmentWater = 0, garmentFresh = 0, garmentRecycled = 0;
-    let garmentGrid = 0, garmentGas = 0, garmentRenew = 0;
+    let garmentPct = 0, garmentKwh = 0;
 
     if (isGarmentsOn) {
-        const cutSewGrid = parseFloat(s.garmentCuttingSewingGridKwh) || 0;
-        const washGrid = parseFloat(s.garmentWashGridKwh) || 0;
-        const washGas = parseFloat(s.garmentWashGasKwh) || 0;
-        const washRenew = parseFloat(s.garmentWashRenewableKwh) || 0;
-
-        garmentGrid = cutSewGrid + washGrid;
-        garmentGas = washGas;
-        garmentRenew = washRenew;
+        const cutSewEm = calcFromPct(s.garmentCutSewElecPct);
+        const washEm = calcFromPct(s.garmentWashElecPct);
+        garmentPct = cutSewEm.pct + washEm.pct;
+        garmentKwh = cutSewEm.kwh + washEm.kwh;
 
         let washChemCarbon = 0;
         (s.garmentChems || []).forEach(c => {
-            washChemCarbon += (parseFloat(c.qty) || 0) * (parseFloat(c.ef) || 0);
+            washChemCarbon += parseNumField(c.qty, 0) * parseNumField(c.ef, 0);
         });
 
-        garmentCarbon = calcStageElectricityCarbon(garmentGrid) + (garmentGas * gasEF) + (garmentRenew * renewEF) + washChemCarbon;
-        garmentFresh = parseFloat(s.garmentWashWaterFresh) || 0;
-        garmentRecycled = parseFloat(s.garmentWashWaterRecycled) || 0;
+        garmentCarbon = cutSewEm.carbon + washEm.carbon + washChemCarbon;
+        garmentFresh = parseNumField(s.garmentWashWaterFresh, 0);
+        garmentRecycled = parseNumField(s.garmentWashWaterRecycled, 0);
         garmentWater = garmentFresh + garmentRecycled;
     }
 
@@ -316,30 +280,30 @@ function calculateProjectFootprint(customState = null) {
         freshWater: garmentFresh,
         rainWater: 0,
         recycledWater: garmentRecycled,
-        gridKwh: garmentGrid,
-        gasKwh: garmentGas,
-        renewKwh: garmentRenew,
-        details: isGarmentsOn ? `Sewing + ${(s.garmentChems || []).length} wash chemicals, ${s.garmentCuttingLossPercent || 12}% scrap loss` : 'Switched OFF (Excluded)'
+        elecPct: garmentPct,
+        allocatedKwh: garmentKwh,
+        details: isGarmentsOn ? `${garmentPct.toFixed(1)}% Energy (${garmentKwh.toFixed(0)} kWh), ${(s.garmentChems || []).length} wash chemical(s)` : 'Switched OFF (Excluded)'
     });
 
-    // --- 8. Wastewater Treatment (ETP) ---
+    // --- 7. Wastewater Treatment (ETP) ---
     const isEtpOn = s.includeEtp !== false && s.chkETP !== false;
-    let etpCarbon = 0, etpGrid = 0, etpGas = 0;
+    let etpCarbon = 0, etpPct = 0, etpKwh = 0;
     let etpChemC = 0, etpSludgeC = 0;
 
     if (isEtpOn) {
-        etpGrid = parseFloat(s.etpGridKwh) || 0;
-        etpGas = parseFloat(s.etpGasKwh) || 0;
+        const em = calcFromPct(s.etpElecPct);
+        etpPct = em.pct;
+        etpKwh = em.kwh;
 
         (s.etpChems || []).forEach(c => {
-            etpChemC += (parseFloat(c.qty) || 0) * (parseFloat(c.ef) || 0);
+            etpChemC += parseNumField(c.qty, 0) * parseNumField(c.ef, 0);
         });
 
-        const sludgeKg = parseFloat(s.etpSludgeKg) || 0;
-        const sludgeEF = parseFloat(s.etpSludgeEF) || 0;
+        const sludgeKg = parseNumField(s.etpSludgeKg, 0);
+        const sludgeEF = parseNumField(s.etpSludgeEF, 0);
         etpSludgeC = sludgeKg * sludgeEF;
 
-        etpCarbon = calcStageElectricityCarbon(etpGrid) + (etpGas * gasEF) + etpChemC + etpSludgeC;
+        etpCarbon = em.carbon + etpChemC + etpSludgeC;
     }
 
     stages.push({
@@ -350,37 +314,36 @@ function calculateProjectFootprint(customState = null) {
         freshWater: 0,
         rainWater: 0,
         recycledWater: 0,
-        gridKwh: etpGrid,
-        gasKwh: etpGas,
-        renewKwh: 0,
-        details: isEtpOn ? `${(s.etpChems || []).length} coagulants/flocculants, sludge disposal` : 'Switched OFF (Excluded)'
+        elecPct: etpPct,
+        allocatedKwh: etpKwh,
+        details: isEtpOn ? `${etpPct.toFixed(1)}% Energy (${etpKwh.toFixed(0)} kWh), ${(s.etpChems || []).length} chemical(s), sludge` : 'Switched OFF (Excluded)'
     });
 
-    // --- 10. Packaging Materials & Operations ---
+    // --- 8. Packaging Materials & Operations ---
     const isPackOn = s.includePackaging !== false;
-    let packCarbon = 0;
-    let packGrid = 0, packGas = 0;
+    let packCarbon = 0, packPct = 0, packKwh = 0;
     let packPlasticKg = 0, packPlasticEF = 0, packCardboardKg = 0, packCardboardEF = 0;
     let packPaperTagsKg = 0, packPaperTagsEF = 0, packHangersKg = 0, packHangersEF = 0;
 
     if (isPackOn) {
-        packPlasticKg = parseFloat(s.packPlasticKg) || 0;
-        packPlasticEF = parseFloat(s.packPlasticEF) || 0;
-        packCardboardKg = parseFloat(s.packCardboardKg) || 0;
-        packCardboardEF = parseFloat(s.packCardboardEF) || 0;
-        packPaperTagsKg = parseFloat(s.packPaperTagsKg) || 0;
-        packPaperTagsEF = parseFloat(s.packPaperTagsEF) || 1.10;
-        packHangersKg = parseFloat(s.packHangersKg) || 0;
-        packHangersEF = parseFloat(s.packHangersEF) || 2.20;
-        packGrid = parseFloat(s.packGridKwh) || 0;
-        packGas = parseFloat(s.packGasKwh) || 0;
+        packPlasticKg = parseNumField(s.packPlasticKg, 0);
+        packPlasticEF = parseNumField(s.packPlasticEF, 0);
+        packCardboardKg = parseNumField(s.packCardboardKg, 0);
+        packCardboardEF = parseNumField(s.packCardboardEF, 0);
+        packPaperTagsKg = parseNumField(s.packPaperTagsKg, 0);
+        packPaperTagsEF = parseNumField(s.packPaperTagsEF, 1.10);
+        packHangersKg = parseNumField(s.packHangersKg, 0);
+        packHangersEF = parseNumField(s.packHangersEF, 2.20);
 
-        packCarbon = (packPlasticKg * packPlasticEF) + 
-                     (packCardboardKg * packCardboardEF) + 
-                     (packPaperTagsKg * packPaperTagsEF) + 
-                     (packHangersKg * packHangersEF) + 
-                     calcStageElectricityCarbon(packGrid) + 
-                     (packGas * gasEF);
+        const em = calcFromPct(s.packElecPct);
+        packPct = em.pct;
+        packKwh = em.kwh;
+
+        packCarbon = (packPlasticKg * packPlasticEF) +
+                     (packCardboardKg * packCardboardEF) +
+                     (packPaperTagsKg * packPaperTagsEF) +
+                     (packHangersKg * packHangersEF) +
+                     em.carbon;
     }
 
     stages.push({
@@ -391,15 +354,14 @@ function calculateProjectFootprint(customState = null) {
         freshWater: 0,
         rainWater: 0,
         recycledWater: 0,
-        gridKwh: packGrid,
-        gasKwh: packGas,
-        renewKwh: 0,
-        details: isPackOn ? `${packPlasticKg}kg Plastic, ${packCardboardKg}kg Cartons, ${packPaperTagsKg}kg Tags, ${packGrid}kWh machinery` : 'Switched OFF (Excluded)'
+        elecPct: packPct,
+        allocatedKwh: packKwh,
+        details: isPackOn ? `${packPct.toFixed(1)}% Energy (${packKwh.toFixed(0)} kWh), ${packPlasticKg}kg Plastic, ${packCardboardKg}kg Cartons` : 'Switched OFF (Excluded)'
     });
 
     // ============ TOTALS & AGGREGATIONS ============
     let totalCarbon = 0, totalWater = 0, totalFreshWater = 0, totalRainWater = 0, totalRecycledWater = 0;
-    let totalGridKwh = 0, totalGasKwh = 0, totalRenewKwh = 0;
+    let totalAllocatedPct = 0, totalAllocatedKwh = 0;
 
     stages.forEach(st => {
         totalCarbon += st.carbon;
@@ -407,32 +369,24 @@ function calculateProjectFootprint(customState = null) {
         totalFreshWater += st.freshWater;
         totalRainWater += st.rainWater;
         totalRecycledWater += st.recycledWater;
-        totalGridKwh += (st.gridKwh || 0);
-        totalGasKwh += (st.gasKwh || 0);
-        totalRenewKwh += (st.renewKwh || 0);
+        totalAllocatedPct += (st.elecPct || 0);
+        totalAllocatedKwh += (st.allocatedKwh || 0);
     });
 
-    const totalOtherKwh = parseFloat(s.otherFuelKwh) || 0;
-    const facilityRenewKwh = parseFloat(s.renewableKwh) || 0;
-    const effectiveRenewKwh = Math.max(totalRenewKwh, facilityRenewKwh);
-    const carbonSavedRenew = effectiveRenewKwh * Math.max(0, (gridEF - renewEF));
+    const carbonSavedRenew = renewableKwh * Math.max(0, (gridEF - renewableEF));
     const totalSavedWater = totalRainWater + totalRecycledWater;
-    const etpRecovered = (s.includeEtp !== false && s.chkETP !== false) ? (parseFloat(s.etpWaterRecovered) || 0) : 0;
+    const etpRecovered = (s.includeEtp !== false && s.chkETP !== false) ? parseNumField(s.etpWaterRecovered, 0) : 0;
 
     // Net Carbon Footprint (Total Gross Footprint - Carbon Avoided through Renewables)
     const netCarbon = Math.max(0, totalCarbon - carbonSavedRenew);
     const netCarbonPerKg = prodWeight > 0 ? (netCarbon / prodWeight) : 0;
 
-    // Energy Sources Breakdown
-    let boilerLabel = 'Natural Gas Steam Boiler';
-    if (boilerFuelType === 'electricity') boilerLabel = 'Electric Boiler / Electrode Steam Generator';
-    else if (boilerFuelType === 'other_fuel') boilerLabel = 'Other Fuel Boiler (Biomass/Diesel/Coal)';
-
+    // Production Stage Energy Source Breakdown
     const energySources = [
-        { name: 'National Grid Electricity (Allocated Pro-Rata)', kwh: totalGridKwh, carbon: calcStageElectricityCarbon(totalGridKwh), ef: stageAllocatedEF },
-        { name: `Process Steam / Thermal Energy (${boilerLabel})`, kwh: totalGasKwh, carbon: totalGasKwh * gasEF, ef: gasEF },
-        { name: 'On-site Renewable Electricity (Clean Generation)', kwh: effectiveRenewKwh, carbon: effectiveRenewKwh * renewEF, ef: renewEF },
-        { name: 'Other Fuel (Generators & Auxiliaries)', kwh: totalOtherKwh, carbon: totalOtherKwh * otherFuelEF, ef: otherFuelEF }
+        { name: 'National Grid Electricity', kwh: gridElectricity, carbon: gridEmissions, ef: gridEF },
+        { name: 'Natural Gas Electricity / Captive Power', kwh: natGasKwh, carbon: natGasEmissions, ef: natGasEF },
+        { name: 'Other Fuel Electricity (Diesel / Biomass / Coal)', kwh: otherFuelKwh, carbon: otherFuelEmissions, ef: otherFuelEF },
+        { name: 'On-site Renewable Electricity (Solar / Wind)', kwh: renewableKwh, carbon: renewableEmissions, ef: renewableEF }
     ];
 
     // Water Sources Breakdown
@@ -465,11 +419,15 @@ function calculateProjectFootprint(customState = null) {
         energySources: energySources,
         waterSources: waterSources,
         totalProdElectricity: totalProdElectricity,
-        totalProdEF: totalProdEF,
+        totalProdEF: totalProdEmissions,
+        totalProdEmissions: totalProdEmissions,
         stageAllocatedEF: stageAllocatedEF,
+        totalAllocatedPct: totalAllocatedPct,
+        totalAllocatedKwh: totalAllocatedKwh,
         gridEF: gridEF,
-        gasEF: gasEF,
-        renewEF: renewEF,
+        natGasEF: natGasEF,
+        gasEF: natGasEF,
+        renewEF: renewableEF,
         otherFuelEF: otherFuelEF
     };
 

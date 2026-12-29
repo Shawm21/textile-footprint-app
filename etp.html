@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Wastewater Treatment (ETP) - Textile Footprint Calculator</title>
-    <link rel="stylesheet" href="css/styles.css?v=2.3">
+    <link rel="stylesheet" href="css/styles.css?v=2.4">
 </head>
 <body>
     <!-- Main Navigation Header -->
@@ -88,6 +88,9 @@
             <p class="page-subtitle">Configure biological, physical-chemical effluent treatment, coagulation reagents, sludge disposal, and water recycling.</p>
         </div>
 
+        <!-- PRODUCTION ALLOCATION STATUS BANNER -->
+        <div class="alloc-banner" id="allocStatusBanner"></div>
+
         <!-- MASTER SEGMENT ON/OFF TOGGLE SWITCH -->
         <div class="segment-switch-card" id="segmentSwitchBanner">
             <div class="segment-switch-info">
@@ -124,17 +127,13 @@
                 <p class="section-desc">Effluent treatment aeration blower energy, transfer pumps, coagulants, flocculants, sludge disposal, and water recovery.</p>
 
                 <div id="etpDetails">
-                    <h3>ETP Energy Consumption</h3>
+                    <h3>ETP Electricity &amp; Energy Share (%)</h3>
                     <div class="form-row">
                         <div class="form-group">
-                            <label for="etpGridKwh">Grid Electricity for Aeration &amp; Pumps (kWh)</label>
-                            <input type="number" id="etpGridKwh" value="300" min="0" step="1">
-                            <small>Aeration blowers, clarifier drives, filter press, dosing pumps</small>
-                        </div>
-                        <div class="form-group">
-                            <label for="etpGasKwh">Thermal Energy / Biogas (kWh)</label>
-                            <input type="number" id="etpGasKwh" value="0" min="0" step="1">
-                            <small>Sludge thermal drying or anaerobic digester heating</small>
+                            <label for="etpElecPct">ETP Share of Total Electricity / Energy (%)</label>
+                            <input type="number" id="etpElecPct" value="6" min="0" max="100" step="0.1">
+                            <small>Aeration blowers, clarifier drives, filter press, dosing pumps, and sludge drying</small>
+                            <div class="alloc-preview-pill" id="etpElecPreview">Calculating...</div>
                         </div>
                     </div>
 
@@ -245,6 +244,11 @@
             }
         }
 
+        function refreshEnergyPreviews() {
+            updateStageEnergyPreview('etpElecPct', 'etpElecPreview');
+            updateAllocationStatusBanner('allocStatusBanner');
+        }
+
         function saveCurrentInputs() {
             const sliderBtn = document.getElementById('btnSliderEtp');
             const isEtpOn = sliderBtn ? sliderBtn.classList.contains('active') : true;
@@ -252,14 +256,14 @@
             updateProjectState({
                 includeEtp: isEtpOn,
                 chkETP: isEtpOn,
-                etpGridKwh: parseFloat(document.getElementById('etpGridKwh').value) || 0,
-                etpGasKwh: parseFloat(document.getElementById('etpGasKwh').value) || 0,
-                etpSludgeKg: parseFloat(document.getElementById('etpSludgeKg').value) || 0,
-                etpSludgeEF: parseFloat(document.getElementById('etpSludgeEF').value) || 0,
-                etpWaterRecovered: parseFloat(document.getElementById('etpWaterRecovered').value) || 0
+                etpElecPct: parseNumField(document.getElementById('etpElecPct').value, 0),
+                etpSludgeKg: parseNumField(document.getElementById('etpSludgeKg').value, 0),
+                etpSludgeEF: parseNumField(document.getElementById('etpSludgeEF').value, 0),
+                etpWaterRecovered: parseNumField(document.getElementById('etpWaterRecovered').value, 0)
             });
 
             syncChemRowData('etpChem');
+            refreshEnergyPreviews();
         }
 
         function populateForm() {
@@ -268,8 +272,7 @@
             const isEtpOn = state.includeEtp !== false && state.chkETP !== false;
             updateSegmentUI(isEtpOn);
 
-            document.getElementById('etpGridKwh').value = state.etpGridKwh !== undefined ? state.etpGridKwh : 300;
-            document.getElementById('etpGasKwh').value = state.etpGasKwh !== undefined ? state.etpGasKwh : 0;
+            document.getElementById('etpElecPct').value = state.etpElecPct !== undefined ? state.etpElecPct : 6;
             document.getElementById('etpSludgeKg').value = state.etpSludgeKg !== undefined ? state.etpSludgeKg : 100;
             document.getElementById('etpSludgeEF').value = state.etpSludgeEF !== undefined ? state.etpSludgeEF : 0.50;
             document.getElementById('etpWaterRecovered').value = state.etpWaterRecovered || 0;
@@ -280,6 +283,8 @@
             (state.etpChems || [{ key: 'pac', qty: 45, ef: 0.85 }, { key: 'poly_flocculant', qty: 5, ef: 2.9 }]).forEach(c => {
                 addChemRowToContainer('etpChemContainer', 'etpChem', c);
             });
+
+            refreshEnergyPreviews();
         }
 
         document.addEventListener('DOMContentLoaded', () => {
