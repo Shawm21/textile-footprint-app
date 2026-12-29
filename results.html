@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Results &amp; Analytics - Textile Footprint Calculator</title>
-    <link rel="stylesheet" href="css/styles.css?v=2.4">
+    <link rel="stylesheet" href="css/styles.css?v=2.5">
 </head>
 <body>
     <!-- Main Navigation Header -->
@@ -275,6 +275,7 @@
                     <small style="color: #64748b; font-size: 0.78rem;">Sum of % across all active stages</small>
                 </div>
             </div>
+            <div id="resElectricityMap" style="margin-top: 1.2rem;"></div>
         </section>
 
         <!-- 5. UTILITIES & WATER SOURCE BALANCES -->
@@ -287,6 +288,7 @@
                     <thead>
                         <tr>
                             <th>Source</th>
+                            <th>Share (%)</th>
                             <th>Consumption (kWh)</th>
                             <th>EF (kg CO₂e/kWh)</th>
                             <th>Emissions (kg CO₂e)</th>
@@ -425,6 +427,10 @@
                 elPct.style.color = pctVal > 100.01 ? '#dc2626' : (Math.abs(pctVal - 100) <= 0.01 ? '#059669' : '#0284c7');
             }
 
+            if (typeof renderElectricityMapCard === 'function') {
+                renderElectricityMapCard('resElectricityMap');
+            }
+
             // 2. Energy Breakdown
             const energyBody = document.getElementById('energyBreakdownBody');
             energyBody.innerHTML = '';
@@ -434,8 +440,10 @@
                 totalEnergyC += e.carbon;
                 const tr = document.createElement('tr');
                 const efDisplay = (e.ef !== undefined && e.ef !== null) ? Number(e.ef).toFixed(3) : '-';
+                const pctDisplay = (e.pct !== undefined && e.pct !== null) ? Number(e.pct).toFixed(1) + '%' : '-';
                 tr.innerHTML = `
                     <td>${e.name}</td>
+                    <td><span class="badge-tag badge-blue">${pctDisplay}</span></td>
                     <td>${formatNum(e.kwh, 0)}</td>
                     <td><span class="badge-tag">${efDisplay}</span></td>
                     <td>${formatNum(e.carbon, 1)}</td>
@@ -446,6 +454,7 @@
             trEnergyTotal.className = 'total-row';
             trEnergyTotal.innerHTML = `
                 <td><strong>Total Energy</strong></td>
+                <td><strong>100.0%</strong></td>
                 <td><strong>${formatNum(totalKwh, 0)}</strong></td>
                 <td>-</td>
                 <td><strong>${formatNum(totalEnergyC, 1)}</strong></td>

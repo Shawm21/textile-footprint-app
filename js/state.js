@@ -24,15 +24,14 @@ function getDefaultState() {
         polyRatio: 40,
 
         // 2. Factory Electricity & Energy Sources (Master Baseline for All Stages)
-        // Total Electricity = National Grid + Natural Gas + Other Fuel + Renewable
-        // Total Emissions = sum(source kWh * source EF)
-        gridElectricity: 5000,
+        // Defaults: 15,000 kWh total -> 80% Grid, 10% Natural Gas, 5% Other Fuel, 5% Renewable
+        gridElectricity: 12000,
         gridEF: 0.85,
-        natGasKwh: 8000,
+        natGasKwh: 1500,
         natGasEF: 0.184,
-        otherFuelKwh: 1000,
+        otherFuelKwh: 750,
         otherFuelEF: 0.32,
-        renewableKwh: 1000,
+        renewableKwh: 750,
         renewableEF: 0.0,
         facilityWaterL: 150000,
 
@@ -195,19 +194,28 @@ function getProductionEnergyBaseline(customState = null) {
     const totalProdEmissions = gridEmissions + natGasEmissions + otherFuelEmissions + renewableEmissions;
     const stageAllocatedEF = totalProdElectricity > 0 ? (totalProdEmissions / totalProdElectricity) : gridEF;
 
+    const gridPct = totalProdElectricity > 0 ? (gridElectricity / totalProdElectricity) * 100 : 0;
+    const natGasPct = totalProdElectricity > 0 ? (natGasKwh / totalProdElectricity) * 100 : 0;
+    const otherFuelPct = totalProdElectricity > 0 ? (otherFuelKwh / totalProdElectricity) * 100 : 0;
+    const renewablePct = totalProdElectricity > 0 ? (renewableKwh / totalProdElectricity) * 100 : 0;
+
     return {
         gridElectricity,
         gridEF,
         gridEmissions,
+        gridPct,
         natGasKwh,
         natGasEF,
         natGasEmissions,
+        natGasPct,
         otherFuelKwh,
         otherFuelEF,
         otherFuelEmissions,
+        otherFuelPct,
         renewableKwh,
         renewableEF,
         renewableEmissions,
+        renewablePct,
         totalProdElectricity,
         totalProdEmissions,
         stageAllocatedEF
@@ -215,44 +223,97 @@ function getProductionEnergyBaseline(customState = null) {
 }
 
 /**
- * Compute total allocated electricity percentage across all active stages
+ * Full breakdown showing where every percentage of initial electricity is used
  */
-function getTotalAllocatedElectricityPct(customState = null) {
+function getElectricityAllocationBreakdown(customState = null) {
     const s = customState || getProjectState();
-    let total = 0;
+    const baseline = getProductionEnergyBaseline(s);
+    const isSpinOn = s.includeSpinning !== false;
+    const isFabOn = s.includeFabrication !== false;
+    const isWetOn = s.includeWetProcessing !== false;
+    const isPrintOn = s.includePrinting !== false && s.chkPrinting !== false;
+    const isGarmentOn = s.includeGarments !== false && s.chkGarments !== false;
+    const isEtpOn = s.includeEtp !== false && s.chkETP !== false;
+    const isPackOn = s.includePackaging !== false;
 
-    if (s.includeSpinning !== false) {
-        total += parseNumField(s.spinElecPct, 0);
-        if (s.chkYarnDyeing) {
-            total += parseNumField(s.yarnDyeElecPct, 0);
-        }
-    }
-    if (s.includeFabrication !== false) {
-        total += parseNumField(s.weaveElecPct, 0);
-    }
-    if (s.includeWetProcessing !== false) {
-        total += parseNumField(s.dyeElecPct, 0);
-        total += parseNumField(s.finElecPct, 0);
-    }
-    if (s.includePrinting !== false && s.chkPrinting !== false) {
-        total += parseNumField(s.printElecPct, 0);
-    }
-    if (s.includeGarments !== false && s.chkGarments !== false) {
-        total += parseNumField(s.garmentCutSewElecPct, 0);
-        total += parseNumField(s.garmentWashElecPct, 0);
-    }
-    if (s.includeEtp !== false && s.chkETP !== false) {
-        total += parseNumField(s.etpElecPct, 0);
-    }
-    if (s.includePackaging !== false) {
-        total += parseNumField(s.packElecPct, 0);
-    }
+    const defs = [
+        { key: 'spinning', label: 'Spinning', href: 'spinning.html', active: isSpinOn, rawPct: parseNumField(s.spinElecPct, 0), color: '#0891b2' },
+        { key: 'yarn_dyeing', label: 'Yarn Dyeing', href: 'spinning.html', active: isSpinOn && !!s.chkYarnDyeing, rawPct: parseNumField(s.yarnDyeElecPct, 0), color: '#0e7490' },
+        { key: 'fabrication', label: 'Fabrication', href: 'fabrication.html', active: isFabOn, rawPct: parseNumField(s.weaveElecPct, 0), color: '#0284c7' },
+        { key: 'pretreatment_dyeing', label: 'Pre-treat & Dyeing', href: 'wet-processing.html', active: isWetOn, rawPct: parseNumField(s.dyeElecPct, 0), color: '#059669' },
+        { key: 'finishing', label: 'Finishing', href: 'wet-processing.html', active: isWetOn, rawPct: parseNumField(s.finElecPct, 0), color: '#10b981' },
+        { key: 'printing', label: 'Printing', href: 'printing.html', active: isPrintOn, rawPct: parseNumField(s.printElecPct, 0), color: '#7c3aed' },
+        { key: 'garment_cut_sew', label: 'Garments (Cut & Sew)', href: 'garments.html', active: isGarmentOn, rawPct: parseNumField(s.garmentCutSewElecPct, 0), color: '#d97706' },
+        { key: 'garment_wash', label: 'Garments (Washing)', href: 'garments.html', active: isGarmentOn, rawPct: parseNumField(s.garmentWashElecPct, 0), color: '#f59e0b' },
+        { key: 'etp', label: 'ETP', href: 'etp.html', active: isEtpOn, rawPct: parseNumField(s.etpElecPct, 0), color: '#0d9488' },
+        { key: 'packaging', label: 'Packaging', href: 'packaging.html', active: isPackOn, rawPct: parseNumField(s.packElecPct, 0), color: '#e11d48' }
+    ];
 
-    return total;
+    let totalAllocatedPct = 0;
+    const stages = defs.map(d => {
+        const pct = d.active ? Math.max(0, d.rawPct) : 0;
+        const ratio = pct / 100;
+        totalAllocatedPct += pct;
+        return {
+            key: d.key,
+            label: d.label,
+            href: d.href,
+            active: d.active,
+            pct,
+            kwh: baseline.totalProdElectricity * ratio,
+            carbon: baseline.totalProdEmissions * ratio,
+            color: d.color,
+            gridPctOfTotal: baseline.gridPct * ratio,
+            natGasPctOfTotal: baseline.natGasPct * ratio,
+            otherPctOfTotal: baseline.otherFuelPct * ratio,
+            renewPctOfTotal: baseline.renewablePct * ratio,
+            gridKwh: baseline.gridElectricity * ratio,
+            natGasKwh: baseline.natGasKwh * ratio,
+            otherKwh: baseline.otherFuelKwh * ratio,
+            renewKwh: baseline.renewableKwh * ratio
+        };
+    });
+
+    const remainingPct = 100 - totalAllocatedPct;
+    return {
+        baseline,
+        stages,
+        totalAllocatedPct,
+        remainingPct
+    };
 }
 
 /**
- * Compute kWh and kg CO2e for a given percentage share of Production total
+ * Render source-mix stacked horizontal bar HTML
+ */
+function buildSourceMixBarHtml(baseline) {
+    const sources = [
+        { label: 'National Grid', pct: baseline.gridPct, kwh: baseline.gridElectricity, em: baseline.gridEmissions, color: '#0284c7' },
+        { label: 'Natural Gas', pct: baseline.natGasPct, kwh: baseline.natGasKwh, em: baseline.natGasEmissions, color: '#f59e0b' },
+        { label: 'Other Fuel', pct: baseline.otherFuelPct, kwh: baseline.otherFuelKwh, em: baseline.otherFuelEmissions, color: '#e11d48' },
+        { label: 'Renewable', pct: baseline.renewablePct, kwh: baseline.renewableKwh, em: baseline.renewableEmissions, color: '#10b981' }
+    ];
+    const segs = sources.filter(src => src.pct > 0).map(src =>
+        `<div class="pct-seg" style="width:${src.pct.toFixed(2)}%;background:${src.color};" title="${src.label}: ${src.pct.toFixed(1)}% (${src.kwh.toLocaleString('en-US', { maximumFractionDigits: 0 })} kWh | ${src.em.toLocaleString('en-US', { maximumFractionDigits: 1 })} kg CO₂e)"></div>`
+    ).join('');
+    const pills = sources.map(src =>
+        `<span class="source-mix-pill"><span class="machine-swatch" style="background:${src.color};"></span><strong>${src.label}:</strong> ${src.pct.toFixed(1)}% <span style="color:#64748b;">(${src.kwh.toLocaleString('en-US', { maximumFractionDigits: 0 })} kWh)</span></span>`
+    ).join('');
+    return `
+        <div class="pct-stacked-bar">${segs || '<div class="pct-seg" style="width:100%;background:#e2e8f0;"></div>'}</div>
+        <div class="source-mix-row">${pills}</div>
+    `;
+}
+
+/**
+ * Compute total allocated electricity percentage across all active stages
+ */
+function getTotalAllocatedElectricityPct(customState = null) {
+    return getElectricityAllocationBreakdown(customState).totalAllocatedPct;
+}
+
+/**
+ * Compute kWh, kg CO2e, and per-source breakdown for a given percentage share of Production total
  */
 function getStageEnergyFromPct(pct, baseline = null) {
     const b = baseline || getProductionEnergyBaseline();
@@ -261,12 +322,20 @@ function getStageEnergyFromPct(pct, baseline = null) {
     return {
         pct: p,
         kwh: b.totalProdElectricity * ratio,
-        carbon: b.totalProdEmissions * ratio
+        carbon: b.totalProdEmissions * ratio,
+        gridPctOfTotal: b.gridPct * ratio,
+        natGasPctOfTotal: b.natGasPct * ratio,
+        otherPctOfTotal: b.otherFuelPct * ratio,
+        renewPctOfTotal: b.renewablePct * ratio,
+        gridKwh: b.gridElectricity * ratio,
+        natGasKwh: b.natGasKwh * ratio,
+        otherKwh: b.otherFuelKwh * ratio,
+        renewKwh: b.renewableKwh * ratio
     };
 }
 
 /**
- * Render live energy allocation preview box on stage pages
+ * Render live energy allocation preview box on stage pages (including exact source share breakdown)
  */
 function updateStageEnergyPreview(pctInputId, previewElId) {
     const el = document.getElementById(previewElId);
@@ -278,41 +347,177 @@ function updateStageEnergyPreview(pctInputId, previewElId) {
     const pct = parseNumField(input.value, 0);
     const m = getStageEnergyFromPct(pct, baseline);
 
-    el.innerHTML = `<strong>${m.pct.toFixed(1)}%</strong> of ${baseline.totalProdElectricity.toLocaleString('en-US', { maximumFractionDigits: 0 })} kWh = <strong>${m.kwh.toLocaleString('en-US', { maximumFractionDigits: 1 })} kWh</strong> &bull; <strong>${m.carbon.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg CO₂e</strong>`;
+    const fmtK = v => v.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    const fmtE = v => v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+    const parts = [];
+    if (baseline.gridPct > 0) parts.push(`National Grid: <strong>${m.gridPctOfTotal.toFixed(1)}%</strong> (${fmtK(m.gridKwh)} kWh)`);
+    if (baseline.natGasPct > 0) parts.push(`Natural Gas: <strong>${m.natGasPctOfTotal.toFixed(1)}%</strong> (${fmtK(m.natGasKwh)} kWh)`);
+    if (baseline.otherFuelPct > 0) parts.push(`Other Fuel: <strong>${m.otherPctOfTotal.toFixed(1)}%</strong> (${fmtK(m.otherKwh)} kWh)`);
+    if (baseline.renewablePct > 0) parts.push(`Renewable: <strong>${m.renewPctOfTotal.toFixed(1)}%</strong> (${fmtK(m.renewKwh)} kWh)`);
+
+    el.innerHTML = `
+        <div><strong>${m.pct.toFixed(1)}%</strong> of ${fmtK(baseline.totalProdElectricity)} kWh = <strong>${fmtK(m.kwh)} kWh</strong> &bull; <strong>${fmtE(m.carbon)} kg CO₂e</strong></div>
+        ${parts.length ? `<div class="alloc-source-split">Share of initial electricity mix: ${parts.join(' &middot; ')}</div>` : ''}
+    `;
 }
 
 /**
- * Render page-level Production Allocation Summary banner (optional container)
+ * Render page-level Production Allocation Status Banner showing Source Mix + Where Every % Is Used
  */
-function updateAllocationStatusBanner(bannerId) {
+function updateAllocationStatusBanner(bannerId, highlightKeys = []) {
     const el = document.getElementById(bannerId);
     if (!el) return;
 
     const state = getProjectState();
-    const baseline = getProductionEnergyBaseline(state);
-    const totalPct = getTotalAllocatedElectricityPct(state);
-    const isOver = totalPct > 100.01;
-    const isExact = Math.abs(totalPct - 100) <= 0.01;
+    const data = getElectricityAllocationBreakdown(state);
+    const { baseline, stages, totalAllocatedPct, remainingPct } = data;
+    const isOver = totalAllocatedPct > 100.01;
+    const isExact = Math.abs(totalAllocatedPct - 100) <= 0.01;
     const pctColor = isOver ? '#dc2626' : (isExact ? '#059669' : '#0284c7');
+    const hlSet = new Set(Array.isArray(highlightKeys) ? highlightKeys : [highlightKeys]);
+
+    // Stacked stage allocation bar (scaled against max(100, totalAllocatedPct) so over-allocation is visible)
+    const barDenom = Math.max(100, totalAllocatedPct);
+    const stageSegs = stages.filter(st => st.active && st.pct > 0).map(st => {
+        const w = (st.pct / barDenom) * 100;
+        const isHl = hlSet.has(st.key);
+        return `<div class="pct-seg ${isHl ? 'pct-seg-hl' : ''}" style="width:${w.toFixed(2)}%;background:${st.color};" title="${st.label}: ${st.pct.toFixed(1)}% (${st.kwh.toLocaleString('en-US', { maximumFractionDigits: 0 })} kWh | ${st.carbon.toLocaleString('en-US', { maximumFractionDigits: 1 })} kg CO₂e)"></div>`;
+    }).join('');
+    const remSeg = remainingPct > 0.05
+        ? `<div class="pct-seg pct-seg-rem" style="width:${((remainingPct / barDenom) * 100).toFixed(2)}%;" title="Unallocated Remaining: ${remainingPct.toFixed(1)}%"></div>`
+        : '';
+
+    const chips = stages.filter(st => st.active || hlSet.has(st.key)).map(st => {
+        const isHl = hlSet.has(st.key);
+        return `<a href="${st.href}" class="alloc-stage-chip ${isHl ? 'current' : ''} ${!st.active ? 'off' : ''}">
+            <span class="machine-swatch" style="background:${st.active ? st.color : '#cbd5e1'};"></span>
+            <span>${st.label}: <strong>${st.pct.toFixed(1)}%</strong></span>
+        </a>`;
+    }).join('');
+
+    const remChip = remainingPct > 0.05
+        ? `<span class="alloc-stage-chip remaining">Unallocated: <strong>${remainingPct.toFixed(1)}%</strong></span>`
+        : (isOver ? `<span class="alloc-stage-chip over">Over by: <strong>${(totalAllocatedPct - 100).toFixed(1)}%</strong></span>` : '');
 
     el.innerHTML = `
         <div class="alloc-banner-grid">
             <div class="alloc-banner-item">
-                <span class="alloc-banner-label">Production Total Electricity</span>
-                <span class="alloc-banner-val">${baseline.totalProdElectricity.toLocaleString('en-US', { maximumFractionDigits: 0 })} kWh</span>
+                <span class="alloc-banner-label">Initial Electricity Total</span>
+                <span class="alloc-banner-val">${baseline.totalProdElectricity.toLocaleString('en-US', { maximumFractionDigits: 0 })} kWh (100%)</span>
             </div>
             <div class="alloc-banner-item">
                 <span class="alloc-banner-label">Total Emissions (All Sources)</span>
                 <span class="alloc-banner-val" style="color: #059669;">${baseline.totalProdEmissions.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg CO₂e</span>
             </div>
             <div class="alloc-banner-item">
-                <span class="alloc-banner-label">Composite Emission Factor</span>
+                <span class="alloc-banner-label">Composite EF</span>
                 <span class="alloc-banner-val" style="color: #0f766e;">${baseline.stageAllocatedEF.toFixed(3)} kg CO₂e/kWh</span>
             </div>
             <div class="alloc-banner-item">
-                <span class="alloc-banner-label">Total Allocated Across Active Stages</span>
-                <span class="alloc-banner-val" style="color: ${pctColor};">${totalPct.toFixed(1)}%${isOver ? ' (Exceeds 100%)' : ''}</span>
+                <span class="alloc-banner-label">Allocated Across Stages</span>
+                <span class="alloc-banner-val" style="color: ${pctColor};">${totalAllocatedPct.toFixed(1)}%${isOver ? ' (Exceeds 100%)' : (remainingPct > 0.05 ? ` (${remainingPct.toFixed(1)}% left)` : ' (Complete)')}</span>
             </div>
+        </div>
+        <div class="alloc-sub-section">
+            <div class="alloc-sub-title">Initial Electricity Sources (%)</div>
+            ${buildSourceMixBarHtml(baseline)}
+        </div>
+        <div class="alloc-sub-section">
+            <div class="alloc-sub-title">Where Every % of Initial Electricity Is Used ${hlSet.size ? '(Current stage highlighted)' : ''}</div>
+            <div class="pct-stacked-bar">${stageSegs}${remSeg}</div>
+            <div class="alloc-chips-row">${chips}${remChip}</div>
+        </div>
+    `;
+}
+
+/**
+ * Render complete "Where Every % of Initial Electricity Is Used" table & visual map
+ */
+function renderElectricityMapCard(containerId, customState = null) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    const data = getElectricityAllocationBreakdown(customState);
+    const { baseline, stages, totalAllocatedPct, remainingPct } = data;
+    const isOver = totalAllocatedPct > 100.01;
+    const fmtK = v => v.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    const fmtE = v => v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+    const barDenom = Math.max(100, totalAllocatedPct);
+    const stageSegs = stages.filter(st => st.active && st.pct > 0).map(st =>
+        `<div class="pct-seg" style="width:${((st.pct / barDenom) * 100).toFixed(2)}%;background:${st.color};" title="${st.label}: ${st.pct.toFixed(1)}% (${fmtK(st.kwh)} kWh)"></div>`
+    ).join('');
+    const remSeg = remainingPct > 0.05
+        ? `<div class="pct-seg pct-seg-rem" style="width:${((remainingPct / barDenom) * 100).toFixed(2)}%;" title="Unallocated: ${remainingPct.toFixed(1)}%"></div>`
+        : '';
+
+    const rowsHtml = stages.map(st => `
+        <tr class="${st.active ? '' : 'row-muted'}">
+            <td><a href="${st.href}" style="color: var(--primary-deep); font-weight: 600; text-decoration: none;"><span class="machine-swatch" style="background:${st.active ? st.color : '#cbd5e1'}; margin-right: 0.4rem;"></span>${st.label}${!st.active ? ' <small style="color:#94a3b8;">(OFF)</small>' : ''}</a></td>
+            <td><span class="badge-tag ${st.active ? 'badge-blue' : ''}">${st.pct.toFixed(1)}%</span></td>
+            <td>${fmtK(st.kwh)} kWh</td>
+            <td>${st.gridPctOfTotal.toFixed(1)}% <small style="color:#64748b;">(${fmtK(st.gridKwh)})</small></td>
+            <td>${st.natGasPctOfTotal.toFixed(1)}% <small style="color:#64748b;">(${fmtK(st.natGasKwh)})</small></td>
+            <td>${st.otherPctOfTotal.toFixed(1)}% <small style="color:#64748b;">(${fmtK(st.otherKwh)})</small></td>
+            <td>${st.renewPctOfTotal.toFixed(1)}% <small style="color:#64748b;">(${fmtK(st.renewKwh)})</small></td>
+            <td><strong>${fmtE(st.carbon)}</strong></td>
+        </tr>
+    `).join('');
+
+    const remRow = remainingPct > 0.05 ? `
+        <tr style="background: #fffbeb;">
+            <td><strong>Unallocated / Remaining</strong></td>
+            <td><span class="badge-tag badge-amber">${remainingPct.toFixed(1)}%</span></td>
+            <td>${fmtK(baseline.totalProdElectricity * remainingPct / 100)} kWh</td>
+            <td>${(baseline.gridPct * remainingPct / 100).toFixed(1)}%</td>
+            <td>${(baseline.natGasPct * remainingPct / 100).toFixed(1)}%</td>
+            <td>${(baseline.otherFuelPct * remainingPct / 100).toFixed(1)}%</td>
+            <td>${(baseline.renewablePct * remainingPct / 100).toFixed(1)}%</td>
+            <td>${fmtE(baseline.totalProdEmissions * remainingPct / 100)}</td>
+        </tr>
+    ` : '';
+
+    container.innerHTML = `
+        <div class="alloc-sub-section" style="margin-top: 0;">
+            <div class="alloc-sub-title">Initial Electricity Source Mix (100% = ${fmtK(baseline.totalProdElectricity)} kWh)</div>
+            ${buildSourceMixBarHtml(baseline)}
+        </div>
+        <div class="alloc-sub-section">
+            <div class="alloc-sub-title">Stage-by-Stage Usage of Initial Electricity (${totalAllocatedPct.toFixed(1)}% allocated${isOver ? ' &mdash; exceeds 100%!' : ''})</div>
+            <div class="pct-stacked-bar">${stageSegs}${remSeg}</div>
+        </div>
+        <div class="machine-table-wrap" style="margin-top: 0.9rem;">
+            <table class="data-table" style="margin: 0; font-size: 0.83rem;">
+                <thead>
+                    <tr>
+                        <th>Stage</th>
+                        <th>Share (%)</th>
+                        <th>Energy (kWh)</th>
+                        <th>Grid (% / kWh)</th>
+                        <th>Nat. Gas (% / kWh)</th>
+                        <th>Other (% / kWh)</th>
+                        <th>Renew (% / kWh)</th>
+                        <th>Emissions (kg CO₂e)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rowsHtml}
+                    ${remRow}
+                </tbody>
+                <tfoot>
+                    <tr class="total-row">
+                        <td><strong>TOTAL ALLOCATED</strong></td>
+                        <td><strong style="color:${isOver ? '#dc2626' : '#059669'};">${totalAllocatedPct.toFixed(1)}%</strong></td>
+                        <td><strong>${fmtK(baseline.totalProdElectricity * totalAllocatedPct / 100)} kWh</strong></td>
+                        <td><strong>${(baseline.gridPct * totalAllocatedPct / 100).toFixed(1)}%</strong></td>
+                        <td><strong>${(baseline.natGasPct * totalAllocatedPct / 100).toFixed(1)}%</strong></td>
+                        <td><strong>${(baseline.otherFuelPct * totalAllocatedPct / 100).toFixed(1)}%</strong></td>
+                        <td><strong>${(baseline.renewablePct * totalAllocatedPct / 100).toFixed(1)}%</strong></td>
+                        <td><strong>${fmtE(baseline.totalProdEmissions * totalAllocatedPct / 100)}</strong></td>
+                    </tr>
+                </tfoot>
+            </table>
         </div>
     `;
 }

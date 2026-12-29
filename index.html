@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Production &amp; Energy - Textile Footprint Calculator</title>
-    <link rel="stylesheet" href="css/styles.css?v=2.4">
+    <link rel="stylesheet" href="css/styles.css?v=2.5">
 </head>
 <body>
     <!-- Main Navigation Header -->
@@ -131,26 +131,41 @@
                 <h2><span>Electricity &amp; Energy Sources (All Factory Sources)</span></h2>
                 <span class="badge-tag badge-blue">Master Baseline for All Stages</span>
             </div>
-            <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #3b82f6; border-radius: 6px; padding: 0.9rem 1.1rem; margin-bottom: 1.3rem; font-size: 0.88rem; color: #1e40af; line-height: 1.5;">
-                <strong>Percentage-Based Allocation Model:</strong> Enter all electricity and energy your factory produces or consumes below (<strong>National Grid + Natural Gas + Other Fuel + Renewable</strong>). Every downstream stage page (Spinning through Packaging) allocates its share as a <strong>percentage (%)</strong> of these total combined emissions (e.g., if Wet Processing uses 25% of total electricity, it receives 25% of total combined emissions).
+            <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #3b82f6; border-radius: 6px; padding: 0.9rem 1.1rem; margin-bottom: 1.1rem; font-size: 0.88rem; color: #1e40af; line-height: 1.5;">
+                <strong>Percentage-Based Electricity Model:</strong> Set your <strong>Total Factory Electricity (kWh)</strong> and each source's <strong>percentage (%)</strong> (e.g., <strong>80% National Grid</strong>, <strong>10% Natural Gas</strong>, <strong>5% Other Fuel</strong>, <strong>5% Renewable</strong>). Editing either <strong>%</strong> or <strong>kWh</strong> automatically updates the other. Every downstream stage (Spinning through Packaging) shows exactly where every percentage of this initial electricity is used.
+            </div>
+
+            <!-- Master Total Electricity + Source Mix Check -->
+            <div class="total-elec-master-box">
+                <div class="form-group" style="max-width: 280px; margin-bottom: 0;">
+                    <label for="masterTotalElecKwh" style="color: #0e7490; font-weight: 700;">Total Initial Factory Electricity (kWh)</label>
+                    <input type="number" id="masterTotalElecKwh" value="15000" min="0" step="100" oninput="handleMasterTotalElecChange()">
+                </div>
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem;">
+                    <span style="font-size: 0.72rem; font-weight: 700; color: #0e7490; text-transform: uppercase;">Source Mix Total</span>
+                    <span id="sourceMixTotalBadge" class="badge-tag badge-emerald" style="font-size: 0.95rem; padding: 0.3rem 0.85rem;">100.0%</span>
+                </div>
             </div>
 
             <!-- Source 1: National Grid Electricity -->
             <div class="energy-source-block">
                 <h4>
                     <span>1. National Grid Electricity</span>
-                    <span class="source-subtotal-chip" id="subGrid">4,250.0 kg CO₂e</span>
+                    <span class="source-subtotal-chip" id="subGrid">80.0% &bull; 10,200.0 kg CO₂e</span>
                 </h4>
                 <div class="form-row" style="margin-bottom: 0;">
                     <div class="form-group">
+                        <label for="gridPctInput">Share of Total Electricity (%)</label>
+                        <input type="number" id="gridPctInput" value="80" min="0" max="100" step="0.1" oninput="handleSourcePctInput('grid')">
+                    </div>
+                    <div class="form-group">
                         <label for="gridElectricity">National Grid Electricity (kWh)</label>
-                        <input type="number" id="gridElectricity" value="5000" min="0" step="1">
-                        <small>Utility grid power consumed from the national electricity network</small>
+                        <input type="number" id="gridElectricity" value="12000" min="0" step="1" oninput="handleSourceKwhInput()">
                     </div>
                     <div class="form-group">
                         <label for="gridEF">National Grid EF (kg CO₂e/kWh)</label>
                         <input type="number" id="gridEF" value="0.85" min="0" step="0.001" oninput="handleGridEFChange()">
-                        <small>India ~0.82, Bangladesh ~0.62, China ~0.58, US ~0.42, EU ~0.30</small>
+                        <small>India ~0.82, BD ~0.62, China ~0.58, US ~0.42, EU ~0.30</small>
                     </div>
                 </div>
             </div>
@@ -159,13 +174,16 @@
             <div class="energy-source-block">
                 <h4>
                     <span>2. Natural Gas (Electricity / Captive Generator / Energy)</span>
-                    <span class="source-subtotal-chip" id="subNatGas">1,472.0 kg CO₂e</span>
+                    <span class="source-subtotal-chip" id="subNatGas">10.0% &bull; 276.0 kg CO₂e</span>
                 </h4>
                 <div class="form-row" style="margin-bottom: 0;">
                     <div class="form-group">
+                        <label for="natGasPctInput">Share of Total Electricity (%)</label>
+                        <input type="number" id="natGasPctInput" value="10" min="0" max="100" step="0.1" oninput="handleSourcePctInput('natGas')">
+                    </div>
+                    <div class="form-group">
                         <label for="natGasKwh">Natural Gas Electricity / Energy (kWh)</label>
-                        <input type="number" id="natGasKwh" value="8000" min="0" step="1">
-                        <small>On-site gas generator / captive power plant &amp; natural gas energy</small>
+                        <input type="number" id="natGasKwh" value="1500" min="0" step="1" oninput="handleSourceKwhInput()">
                     </div>
                     <div class="form-group">
                         <label for="natGasEF">Natural Gas EF (kg CO₂e/kWh)</label>
@@ -179,18 +197,21 @@
             <div class="energy-source-block">
                 <h4>
                     <span>3. Other Fuel Electricity / Energy (Diesel / Biomass / Coal / HFO)</span>
-                    <span class="source-subtotal-chip" id="subOther">320.0 kg CO₂e</span>
+                    <span class="source-subtotal-chip" id="subOther">5.0% &bull; 240.0 kg CO₂e</span>
                 </h4>
                 <div class="form-row" style="margin-bottom: 0;">
                     <div class="form-group">
+                        <label for="otherPctInput">Share of Total Electricity (%)</label>
+                        <input type="number" id="otherPctInput" value="5" min="0" max="100" step="0.1" oninput="handleSourcePctInput('other')">
+                    </div>
+                    <div class="form-group">
                         <label for="otherFuelKwh">Other Fuel Electricity / Energy (kWh)</label>
-                        <input type="number" id="otherFuelKwh" value="1000" min="0" step="1">
-                        <small>Diesel generators, coal, heavy fuel oil (HFO), or biomass power</small>
+                        <input type="number" id="otherFuelKwh" value="750" min="0" step="1" oninput="handleSourceKwhInput()">
                     </div>
                     <div class="form-group">
                         <label for="otherFuelEF">Other Fuel EF (kg CO₂e/kWh)</label>
                         <input type="number" id="otherFuelEF" value="0.32" min="0" step="0.001" oninput="handleOtherFuelEFChange()">
-                        <small>Coal ~0.34, Diesel generator ~0.25, Biomass pellets ~0.03-0.08</small>
+                        <small>Coal ~0.34, Diesel ~0.25, Biomass ~0.03-0.08</small>
                     </div>
                 </div>
             </div>
@@ -199,18 +220,21 @@
             <div class="energy-source-block">
                 <h4>
                     <span>4. On-site Renewable Electricity (Solar PV / Wind)</span>
-                    <span class="source-subtotal-chip" id="subRenew">0.0 kg CO₂e</span>
+                    <span class="source-subtotal-chip" id="subRenew">5.0% &bull; 0.0 kg CO₂e</span>
                 </h4>
                 <div class="form-row" style="margin-bottom: 0;">
                     <div class="form-group">
-                        <label for="renewableKwh">On-site Renewable Electricity Generated (kWh)</label>
-                        <input type="number" id="renewableKwh" value="1000" min="0" step="1">
-                        <small>Clean solar PV / wind power displacing grid power (credited as Carbon Avoided)</small>
+                        <label for="renewPctInput">Share of Total Electricity (%)</label>
+                        <input type="number" id="renewPctInput" value="5" min="0" max="100" step="0.1" oninput="handleSourcePctInput('renew')">
+                    </div>
+                    <div class="form-group">
+                        <label for="renewableKwh">On-site Renewable Electricity (kWh)</label>
+                        <input type="number" id="renewableKwh" value="750" min="0" step="1" oninput="handleSourceKwhInput()">
                     </div>
                     <div class="form-group">
                         <label for="renewableEF">Renewable Electricity EF (kg CO₂e/kWh)</label>
-                        <input type="number" id="renewableEF" value="0.0" min="0" step="0.001">
-                        <small>0.0 for direct zero-carbon renewable energy generation</small>
+                        <input type="number" id="renewableEF" value="0.0" min="0" step="0.001" oninput="saveCurrentInputs()">
+                        <small>0.0 for direct zero-carbon renewable generation</small>
                     </div>
                 </div>
             </div>
@@ -291,19 +315,8 @@
                 </div>
             </div>
 
-            <!-- Example Breakdown Mini-Table -->
-            <table class="data-table" style="margin-top: 1.2rem; margin-bottom: 0;">
-                <thead>
-                    <tr>
-                        <th>Source</th>
-                        <th>Electricity / Energy (kWh)</th>
-                        <th>EF (kg CO₂e/kWh)</th>
-                        <th>Emissions (kg CO₂e)</th>
-                        <th>Energy Share (%)</th>
-                    </tr>
-                </thead>
-                <tbody id="prodSourceTableBody"></tbody>
-            </table>
+            <!-- Where Every % of Initial Electricity Is Used -->
+            <div id="prodElectricityMap" style="margin-top: 1.2rem;"></div>
         </section>
 
         <!-- Page Navigation Actions -->
@@ -371,15 +384,50 @@
             saveCurrentInputs();
         }
 
-        function calculateProductionEnergyTotals() {
-            const gridKwh = parseFloat(document.getElementById('gridElectricity').value) || 0;
-            const gridEF = parseFloat(document.getElementById('gridEF').value) || 0;
-            const gasKwh = parseFloat(document.getElementById('natGasKwh').value) || 0;
-            const gasEF = parseFloat(document.getElementById('natGasEF').value) || 0;
-            const otherKwh = parseFloat(document.getElementById('otherFuelKwh').value) || 0;
-            const otherEF = parseFloat(document.getElementById('otherFuelEF').value) || 0;
-            const renewKwh = parseFloat(document.getElementById('renewableKwh').value) || 0;
-            const renewEF = parseFloat(document.getElementById('renewableEF').value) || 0;
+        function handleMasterTotalElecChange() {
+            const total = Math.max(0, parseNumField(document.getElementById('masterTotalElecKwh').value, 0));
+            const gPct = Math.max(0, parseNumField(document.getElementById('gridPctInput').value, 0));
+            const nPct = Math.max(0, parseNumField(document.getElementById('natGasPctInput').value, 0));
+            const oPct = Math.max(0, parseNumField(document.getElementById('otherPctInput').value, 0));
+            const rPct = Math.max(0, parseNumField(document.getElementById('renewPctInput').value, 0));
+
+            document.getElementById('gridElectricity').value = Math.round(total * gPct / 100);
+            document.getElementById('natGasKwh').value = Math.round(total * nPct / 100);
+            document.getElementById('otherFuelKwh').value = Math.round(total * oPct / 100);
+            document.getElementById('renewableKwh').value = Math.round(total * rPct / 100);
+
+            saveCurrentInputs(false);
+        }
+
+        function handleSourcePctInput(which) {
+            const total = Math.max(0, parseNumField(document.getElementById('masterTotalElecKwh').value, 0));
+            const pctMap = {
+                grid: { pctId: 'gridPctInput', kwhId: 'gridElectricity' },
+                natGas: { pctId: 'natGasPctInput', kwhId: 'natGasKwh' },
+                other: { pctId: 'otherPctInput', kwhId: 'otherFuelKwh' },
+                renew: { pctId: 'renewPctInput', kwhId: 'renewableKwh' }
+            };
+            const target = pctMap[which];
+            if (target) {
+                const pct = Math.max(0, parseNumField(document.getElementById(target.pctId).value, 0));
+                document.getElementById(target.kwhId).value = Math.round(total * pct / 100);
+            }
+            saveCurrentInputs(false);
+        }
+
+        function handleSourceKwhInput() {
+            saveCurrentInputs(true);
+        }
+
+        function calculateProductionEnergyTotals(syncPctFromKwh = false) {
+            const gridKwh = Math.max(0, parseNumField(document.getElementById('gridElectricity').value, 0));
+            const gridEF = Math.max(0, parseNumField(document.getElementById('gridEF').value, 0));
+            const gasKwh = Math.max(0, parseNumField(document.getElementById('natGasKwh').value, 0));
+            const gasEF = Math.max(0, parseNumField(document.getElementById('natGasEF').value, 0));
+            const otherKwh = Math.max(0, parseNumField(document.getElementById('otherFuelKwh').value, 0));
+            const otherEF = Math.max(0, parseNumField(document.getElementById('otherFuelEF').value, 0));
+            const renewKwh = Math.max(0, parseNumField(document.getElementById('renewableKwh').value, 0));
+            const renewEF = Math.max(0, parseNumField(document.getElementById('renewableEF').value, 0));
 
             const gridEm = gridKwh * gridEF;
             const gasEm = gasKwh * gasEF;
@@ -390,15 +438,41 @@
             const totalEm = gridEm + gasEm + otherEm + renewEm;
             const unitEF = totalElec > 0 ? (totalEm / totalElec) : gridEF;
 
-            const fmtEm = v => `${v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg CO₂e`;
+            const gridPct = totalElec > 0 ? (gridKwh / totalElec * 100) : 0;
+            const gasPct = totalElec > 0 ? (gasKwh / totalElec * 100) : 0;
+            const otherPct = totalElec > 0 ? (otherKwh / totalElec * 100) : 0;
+            const renewPct = totalElec > 0 ? (renewKwh / totalElec * 100) : 0;
+
+            if (syncPctFromKwh) {
+                document.getElementById('masterTotalElecKwh').value = Math.round(totalElec);
+                document.getElementById('gridPctInput').value = Number(gridPct.toFixed(1));
+                document.getElementById('natGasPctInput').value = Number(gasPct.toFixed(1));
+                document.getElementById('otherPctInput').value = Number(otherPct.toFixed(1));
+                document.getElementById('renewPctInput').value = Number(renewPct.toFixed(1));
+            }
+
+            // Source mix % sum badge (reads the % inputs so user sees immediately if they typed != 100%)
+            const mixSum = parseNumField(document.getElementById('gridPctInput').value, 0) +
+                           parseNumField(document.getElementById('natGasPctInput').value, 0) +
+                           parseNumField(document.getElementById('otherPctInput').value, 0) +
+                           parseNumField(document.getElementById('renewPctInput').value, 0);
+            const mixBadge = document.getElementById('sourceMixTotalBadge');
+            if (mixBadge) {
+                const isExact = Math.abs(mixSum - 100) <= 0.1;
+                const isOver = mixSum > 100.1;
+                mixBadge.textContent = `${mixSum.toFixed(1)}%${isExact ? '' : (isOver ? ' (Over 100%)' : ' (Under 100%)')}`;
+                mixBadge.className = `badge-tag ${isExact ? 'badge-emerald' : (isOver ? 'badge-rose' : 'badge-amber')}`;
+            }
+
+            const fmtChip = (p, e) => `${p.toFixed(1)}% • ${e.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg CO₂e`;
             const subGrid = document.getElementById('subGrid');
             const subNatGas = document.getElementById('subNatGas');
             const subOther = document.getElementById('subOther');
             const subRenew = document.getElementById('subRenew');
-            if (subGrid) subGrid.textContent = fmtEm(gridEm);
-            if (subNatGas) subNatGas.textContent = fmtEm(gasEm);
-            if (subOther) subOther.textContent = fmtEm(otherEm);
-            if (subRenew) subRenew.textContent = fmtEm(renewEm);
+            if (subGrid) subGrid.textContent = fmtChip(gridPct, gridEm);
+            if (subNatGas) subNatGas.textContent = fmtChip(gasPct, gasEm);
+            if (subOther) subOther.textContent = fmtChip(otherPct, otherEm);
+            if (subRenew) subRenew.textContent = fmtChip(renewPct, renewEm);
 
             const elTotalElec = document.getElementById('dispTotalProdElectricity');
             const elTotalEF = document.getElementById('dispTotalProdEF');
@@ -406,7 +480,7 @@
             const elAllocPct = document.getElementById('dispTotalAllocatedPct');
 
             if (elTotalElec) elTotalElec.textContent = `${totalElec.toLocaleString('en-US', { maximumFractionDigits: 0 })} kWh`;
-            if (elTotalEF) elTotalEF.textContent = fmtEm(totalEm);
+            if (elTotalEF) elTotalEF.textContent = `${totalEm.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg CO₂e`;
             if (elUnitEF) elUnitEF.textContent = `${unitEF.toFixed(3)} kg CO₂e/kWh`;
 
             const totalPct = getTotalAllocatedElectricityPct();
@@ -415,31 +489,7 @@
                 elAllocPct.style.color = totalPct > 100.01 ? '#dc2626' : (Math.abs(totalPct - 100) <= 0.01 ? '#059669' : '#0284c7');
             }
 
-            const tbody = document.getElementById('prodSourceTableBody');
-            if (tbody) {
-                const rows = [
-                    { label: 'National Grid Electricity', kwh: gridKwh, ef: gridEF, em: gridEm },
-                    { label: 'Natural Gas (Electricity / Energy)', kwh: gasKwh, ef: gasEF, em: gasEm },
-                    { label: 'Other Fuel (Diesel / Biomass / Coal)', kwh: otherKwh, ef: otherEF, em: otherEm },
-                    { label: 'On-site Renewable Electricity', kwh: renewKwh, ef: renewEF, em: renewEm }
-                ];
-                tbody.innerHTML = rows.map(r => {
-                    const share = totalElec > 0 ? (r.kwh / totalElec * 100) : 0;
-                    return `<tr>
-                        <td><strong>${r.label}</strong></td>
-                        <td>${r.kwh.toLocaleString('en-US', { maximumFractionDigits: 0 })}</td>
-                        <td><span class="badge-tag">${r.ef.toFixed(3)}</span></td>
-                        <td>${r.em.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
-                        <td>${share.toFixed(1)}%</td>
-                    </tr>`;
-                }).join('') + `<tr class="total-row">
-                    <td><strong>TOTAL COMBINED BASELINE</strong></td>
-                    <td><strong>${totalElec.toLocaleString('en-US', { maximumFractionDigits: 0 })} kWh</strong></td>
-                    <td><strong>${unitEF.toFixed(3)}</strong></td>
-                    <td><strong>${totalEm.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg CO₂e</strong></td>
-                    <td><strong>100.0%</strong></td>
-                </tr>`;
-            }
+            renderElectricityMapCard('prodElectricityMap');
         }
 
         function handleGridEFChange() {
@@ -463,7 +513,7 @@
             saveCurrentInputs();
         }
 
-        function saveCurrentInputs() {
+        function saveCurrentInputs(syncPctFromKwh = false) {
             updateProjectState({
                 fabricType: document.getElementById('fabricType').value,
                 productionWeight: parseFloat(document.getElementById('productionWeight').value) || 1000,
@@ -482,7 +532,7 @@
                 boilerEF: parseNumField(document.getElementById('boilerEF').value, 0.184),
                 boilerEfficiency: parseNumField(document.getElementById('boilerEfficiency').value, 85)
             });
-            calculateProductionEnergyTotals();
+            calculateProductionEnergyTotals(syncPctFromKwh);
         }
 
         function populateForm() {
@@ -492,13 +542,13 @@
             document.getElementById('cottonRatio').value = state.cottonRatio || 60;
             document.getElementById('polyRatio').value = state.polyRatio || 40;
 
-            document.getElementById('gridElectricity').value = state.gridElectricity !== undefined ? state.gridElectricity : 5000;
+            document.getElementById('gridElectricity').value = state.gridElectricity !== undefined ? state.gridElectricity : 12000;
             document.getElementById('gridEF').value = state.gridEF !== undefined ? state.gridEF : 0.85;
-            document.getElementById('natGasKwh').value = state.natGasKwh !== undefined ? state.natGasKwh : 8000;
+            document.getElementById('natGasKwh').value = state.natGasKwh !== undefined ? state.natGasKwh : 1500;
             document.getElementById('natGasEF').value = state.natGasEF !== undefined ? state.natGasEF : (state.boilerEF !== undefined ? state.boilerEF : 0.184);
-            document.getElementById('otherFuelKwh').value = state.otherFuelKwh !== undefined ? state.otherFuelKwh : 1000;
+            document.getElementById('otherFuelKwh').value = state.otherFuelKwh !== undefined ? state.otherFuelKwh : 750;
             document.getElementById('otherFuelEF').value = state.otherFuelEF !== undefined ? state.otherFuelEF : 0.32;
-            document.getElementById('renewableKwh').value = state.renewableKwh !== undefined ? state.renewableKwh : 1000;
+            document.getElementById('renewableKwh').value = state.renewableKwh !== undefined ? state.renewableKwh : 750;
             document.getElementById('renewableEF').value = state.renewableEF !== undefined ? state.renewableEF : 0.0;
             document.getElementById('facilityWaterL').value = state.facilityWaterL !== undefined ? state.facilityWaterL : 150000;
 
@@ -519,7 +569,7 @@
                 hint.textContent = `Natural gas boiler EF: ${document.getElementById('natGasEF').value} kg CO₂e/kWh`;
             }
 
-            calculateProductionEnergyTotals();
+            calculateProductionEnergyTotals(true);
         }
 
         function resetFormToDefaults() {
@@ -533,9 +583,14 @@
         document.addEventListener('DOMContentLoaded', () => {
             populateForm();
 
+            const skipIds = new Set([
+                'masterTotalElecKwh', 'gridPctInput', 'natGasPctInput', 'otherPctInput', 'renewPctInput',
+                'gridElectricity', 'natGasKwh', 'otherFuelKwh', 'renewableKwh'
+            ]);
             document.querySelectorAll('input, select').forEach(el => {
-                el.addEventListener('input', saveCurrentInputs);
-                el.addEventListener('change', saveCurrentInputs);
+                if (skipIds.has(el.id)) return;
+                el.addEventListener('input', () => saveCurrentInputs(false));
+                el.addEventListener('change', () => saveCurrentInputs(false));
             });
         });
     </script>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Textile Printing - Textile Footprint Calculator</title>
-    <link rel="stylesheet" href="css/styles.css?v=2.4">
+    <link rel="stylesheet" href="css/styles.css?v=2.5">
 </head>
 <body>
     <!-- Main Navigation Header -->
@@ -303,7 +303,7 @@
 
         function refreshEnergyPreviews() {
             updateStageEnergyPreview('printElecPct', 'printElecPreview');
-            updateAllocationStatusBanner('allocStatusBanner');
+            updateAllocationStatusBanner('allocStatusBanner', ['printing']);
         }
 
         function saveCurrentInputs() {

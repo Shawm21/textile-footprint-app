@@ -30,6 +30,10 @@ function calculateProjectFootprint(customState = null) {
         renewableKwh,
         renewableEF,
         renewableEmissions,
+        gridPct,
+        natGasPct,
+        otherFuelPct,
+        renewablePct,
         totalProdElectricity,
         totalProdEmissions,
         stageAllocatedEF
@@ -383,10 +387,10 @@ function calculateProjectFootprint(customState = null) {
 
     // Production Stage Energy Source Breakdown
     const energySources = [
-        { name: 'National Grid Electricity', kwh: gridElectricity, carbon: gridEmissions, ef: gridEF },
-        { name: 'Natural Gas Electricity / Captive Power', kwh: natGasKwh, carbon: natGasEmissions, ef: natGasEF },
-        { name: 'Other Fuel Electricity (Diesel / Biomass / Coal)', kwh: otherFuelKwh, carbon: otherFuelEmissions, ef: otherFuelEF },
-        { name: 'On-site Renewable Electricity (Solar / Wind)', kwh: renewableKwh, carbon: renewableEmissions, ef: renewableEF }
+        { name: 'National Grid Electricity', kwh: gridElectricity, pct: gridPct, carbon: gridEmissions, ef: gridEF },
+        { name: 'Natural Gas Electricity / Captive Power', kwh: natGasKwh, pct: natGasPct, carbon: natGasEmissions, ef: natGasEF },
+        { name: 'Other Fuel Electricity (Diesel / Biomass / Coal)', kwh: otherFuelKwh, pct: otherFuelPct, carbon: otherFuelEmissions, ef: otherFuelEF },
+        { name: 'On-site Renewable Electricity (Solar / Wind)', kwh: renewableKwh, pct: renewablePct, carbon: renewableEmissions, ef: renewableEF }
     ];
 
     // Water Sources Breakdown
